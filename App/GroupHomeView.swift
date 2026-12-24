@@ -13,6 +13,8 @@ struct GroupHomeView: View {
     @State private var showingSkills = false
     @State private var showingMemory = false
     @State private var showingBackup = false
+    @State private var showingRoomEditor = false
+    @State private var editingRoom: GroupChat?
     @State private var editingPersona: Persona?
     @State private var selectedRoom: GroupChat?
 
@@ -36,6 +38,10 @@ struct GroupHomeView: View {
                                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
                             }.padding(.vertical, 5)
                         }.buttonStyle(.plain)
+                        .contextMenu {
+                            Button { editingRoom = room; showingRoomEditor = true } label: { Label("Edit room", systemImage: "pencil") }
+                            Button(role: .destructive) { store.deleteRoom(room) } label: { Label("Delete room", systemImage: "trash") }
+                        }
                     }
                 } header: { Text("GROUP CHATS") }
 
@@ -62,8 +68,8 @@ struct GroupHomeView: View {
                         }
                     }
                     Button { editingPersona = nil; showingPersonaEditor = true } label: {
-                        Label("Add persona", systemImage: "plus.circle.fill").foregroundStyle(.indigo)
-                    }
+                        Label(store.personas.count >= 10 ? "Persona limit reached" : "Add persona", systemImage: "plus.circle.fill").foregroundStyle(.indigo)
+                    }.disabled(store.personas.count >= 10)
                 } header: { Text("PERSONAS · \(store.personas.count)/10") }
 
                 Section {
@@ -79,9 +85,15 @@ struct GroupHomeView: View {
             .navigationTitle("Aster Group")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { store.addRoom() } label: { Image(systemName: "plus.bubble.fill") }
+                    Button {
+                        editingRoom = nil
+                        showingRoomEditor = true
+                    } label: { Image(systemName: "plus.bubble.fill") }
                         .accessibilityLabel("New group chat")
                 }
+            }
+            .sheet(isPresented: $showingRoomEditor) {
+                RoomEditorSheet(room: editingRoom, personas: store.personas) { store.saveRoom($0) }
             }
             .sheet(isPresented: $showingPersonaEditor) {
                 PersonaEditorSheet(persona: editingPersona, providers: providers) { store.save($0) }
@@ -173,5 +185,57 @@ private struct PersonaEditorSheet: View {
                 if text.wrappedValue.isEmpty { Text(hint).font(.subheadline).foregroundStyle(.tertiary).padding(.top, 8).padding(.leading, 5).allowsHitTesting(false) }
             }
         }.padding(.vertical, 4)
+    }
+}
+
+private struct RoomEditorSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var title: String
+    @State private var selectedIDs: Set<UUID>
+    private let existing: GroupChat?
+    private let personas: [Persona]
+    private let onSave: (GroupChat) -> Void
+
+    init(room: GroupChat?, personas: [Persona], onSave: @escaping (GroupChat) -> Void) {
+        existing = room
+        self.personas = personas
+        self.onSave = onSave
+        _title = State(initialValue: room?.title ?? "New group")
+        _selectedIDs = State(initialValue: Set(room?.personaIDs ?? Array(personas.prefix(10)).map(\.id)))
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("ROOM") {
+                    TextField("Room name", text: $title)
+                    Text("Choose up to ten personas. They respond together unless you @mention a specific persona.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                Section("PARTICIPANTS · \(selectedIDs.count)/10") {
+                    ForEach(personas) { persona in
+                        Toggle(isOn: Binding(get: { selectedIDs.contains(persona.id) }, set: { enabled in
+                            if enabled, selectedIDs.count < 10 { selectedIDs.insert(persona.id) }
+                            else if !enabled { selectedIDs.remove(persona.id) }
+                        })) {
+                            Label(persona.name, systemImage: persona.avatar)
+                        }.disabled(!selectedIDs.contains(persona.id) && selectedIDs.count >= 10)
+                    }
+                }
+            }
+            .navigationTitle(existing == nil ? "New group" : "Edit group")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !name.isEmpty, !selectedIDs.isEmpty, selectedIDs.count <= 10 else { return }
+                        onSave(GroupChat(id: existing?.id ?? UUID(), title: name, personaIDs: personas.filter { selectedIDs.contains($0.id) }.map(\.id), createdAt: existing?.createdAt ?? .now, updatedAt: .now))
+                        dismiss()
+                    }.disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || selectedIDs.isEmpty || selectedIDs.count > 10)
+                }
+            }
+        }
     }
 }

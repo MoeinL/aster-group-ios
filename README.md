@@ -5,7 +5,8 @@ An independently implemented iOS AI assistant and multi-persona group-chat app. 
 ## Current milestone
 
 - Native Xcode iOS app target (`AsterGroup.xcodeproj`) plus Swift Package core
-- SwiftUI home, group room, and persona editor (`SOUL`, `MEMORY`, `USER`)
+- SwiftUI home, group room, editable room membership/title, and persona editor (`SOUL`, `MEMORY`, `USER`)
+- Room participant selection capped at ten; create, edit, and delete rooms
 - Persistent room chat history is sent as conversation context on follow-up turns
 - Multiple named provider profiles; API keys stay separately in Keychain
 - Each persona can select a saved provider profile or follow the active default

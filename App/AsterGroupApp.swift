@@ -42,6 +42,7 @@ final class PersonaLibrary {
     }
 
     func save(_ persona: Persona) {
+        if personas.firstIndex(where: { $0.id == persona.id }) == nil && personas.count >= 10 { return }
         if let index = personas.firstIndex(where: { $0.id == persona.id }) { personas[index] = persona }
         else { personas.append(persona) }
         persist()
@@ -53,8 +54,16 @@ final class PersonaLibrary {
         persist()
     }
 
-    func addRoom() {
-        rooms.insert(GroupChat(title: "New group", personaIDs: personas.map(\.id)), at: 0)
+    func saveRoom(_ room: GroupChat) {
+        guard room.personaIDs.count <= 10 else { return }
+        if let index = rooms.firstIndex(where: { $0.id == room.id }) { rooms[index] = room }
+        else { rooms.insert(room, at: 0) }
+        persist()
+    }
+
+    func deleteRoom(_ room: GroupChat) {
+        rooms.removeAll { $0.id == room.id }
+        defaults.removeObject(forKey: "aster.room.messages.\(room.id.uuidString)")
         persist()
     }
 
