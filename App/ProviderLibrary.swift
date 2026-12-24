@@ -264,12 +264,13 @@ private struct ProviderStreamFailure: Error {
 }
 
 enum ProviderError: LocalizedError {
-    case invalidEndpoint, missingKey, badResponse, httpStatus(Int)
+    case invalidEndpoint, missingKey, badResponse, emptyModel, httpStatus(Int)
     var errorDescription: String? {
         switch self {
         case .invalidEndpoint: return "Enter a valid provider endpoint."
         case .missingKey: return "Add your provider API key in Provider settings."
         case .badResponse: return "The provider returned an invalid response."
+        case .emptyModel: return "Set a primary model or at least one fallback model in provider settings."
         case .httpStatus(let code): return "Provider request failed (HTTP \(code)). Check endpoint, model, and credentials."
         }
     }
