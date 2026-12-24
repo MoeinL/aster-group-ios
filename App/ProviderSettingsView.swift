@@ -58,6 +58,7 @@ struct ProviderSettingsView: View {
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                     TextField("Fallback models (one per line)", text: $providers.settings.fallbackModels, axis: .vertical)
                         .lineLimit(1...4).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    Toggle("Try other saved providers if all models fail", isOn: $providers.settings.fallbackAcrossProfiles)
                     SecureField("API key", text: $providers.settings.apiKey)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                 }

@@ -18,9 +18,10 @@ struct ProviderSettings: Codable, Equatable {
     var baseURL = "https://api.openai.com/v1/chat/completions"
     var model = "gpt-4o-mini"
     var fallbackModels = ""
+    var fallbackAcrossProfiles = false
     var apiKey = ""
 
-    enum CodingKeys: String, CodingKey { case protocolKind, baseURL, model, fallbackModels, apiKey }
+    enum CodingKeys: String, CodingKey { case protocolKind, baseURL, model, fallbackModels, fallbackAcrossProfiles, apiKey }
     init() {}
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -28,6 +29,7 @@ struct ProviderSettings: Codable, Equatable {
         baseURL = try values.decodeIfPresent(String.self, forKey: .baseURL) ?? "https://api.openai.com/v1/chat/completions"
         model = try values.decodeIfPresent(String.self, forKey: .model) ?? "gpt-4o-mini"
         fallbackModels = try values.decodeIfPresent(String.self, forKey: .fallbackModels) ?? ""
+        fallbackAcrossProfiles = try values.decodeIfPresent(Bool.self, forKey: .fallbackAcrossProfiles) ?? false
         apiKey = try values.decodeIfPresent(String.self, forKey: .apiKey) ?? ""
     }
 }
@@ -111,24 +113,41 @@ final class ProviderLibrary {
     private static func keyService(_ id: String) -> String { "com.moein.aster-group.provider.\(id)" }
 
     func stream(prompt: String, persona: Persona, history: [ProviderTurn], skillContext: String) -> AsyncThrowingStream<String, Error> {
-        let config = storedProfiles.first(where: { $0.id == persona.providerID })?.settings ?? settings
+        let selectedProfile = storedProfiles.first(where: { $0.id == persona.providerID }) ?? storedProfiles.first(where: { $0.id == activeProfileID })
+        let baseConfig = selectedProfile?.settings ?? ProviderSettings()
+        var profileCandidates = selectedProfile.map { [$0] } ?? []
+        if baseConfig.fallbackAcrossProfiles {
+            profileCandidates += storedProfiles.filter { $0.id != selectedProfile?.id && !$0.settings.apiKey.isEmpty }
+        }
         let system = "\(persona.soul)\n\nMemory:\n\(persona.memory)\n\nUser context:\n\(persona.userProfile)\(skillContext)"
         let turns = history.isEmpty ? [ProviderTurn(role: "user", content: prompt)] : history
-        let fallbacks = ([config.model] + config.fallbackModels.split(whereSeparator: \.isNewline).map { String($0).trimmingCharacters(in: .whitespaces) }).filter { !$0.isEmpty }
         return AsyncThrowingStream { continuation in
             let task = Task {
                 do {
-                    guard !config.apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw ProviderError.missingKey }
-                    var lastError: Error = ProviderError.badResponse
-                    for model in fallbacks {
-                        do {
-                            try await Self.performStream(config: config, model: model, system: system, turns: turns) { continuation.yield($0) }
-                            continuation.finish()
-                            return
-                        } catch {
-                            if Task.isCancelled { throw CancellationError() }
-                            if let failure = error as? ProviderStreamFailure, failure.didEmitText { throw failure.underlying }
-                            lastError = error
+                    var lastError: Error = ProviderError.missingKey
+                    for profile in profileCandidates {
+                        let config = profile.settings
+                        guard !config.apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                            lastError = ProviderError.missingKey
+                            continue
+                        }
+                        let models = ([config.model] + config.fallbackModels.split(whereSeparator: \.isNewline).map { String($0).trimmingCharacters(in: .whitespaces) }).filter { !$0.isEmpty }
+                        guard !models.isEmpty else { lastError = ProviderError.emptyModel; continue }
+                        for model in models {
+                            for attempt in 0...2 {
+                                do {
+                                    try await Self.performStream(config: config, model: model, system: system, turns: turns) { continuation.yield($0) }
+                                    continuation.finish()
+                                    return
+                                } catch {
+                                    if Task.isCancelled { throw CancellationError() }
+                                    if let failure = error as? ProviderStreamFailure, failure.didEmitText { throw failure.underlying }
+                                    let actual = (error as? ProviderStreamFailure)?.underlying ?? error
+                                    lastError = actual
+                                    guard attempt < 2, Self.isTransient(actual) else { break }
+                                    try await Task.sleep(for: .milliseconds(700 * (attempt + 1)))
+                                }
+                            }
                         }
                     }
                     throw lastError
@@ -136,6 +155,15 @@ final class ProviderLibrary {
             }
             continuation.onTermination = { _ in task.cancel() }
         }
+    }
+
+    private nonisolated static func isTransient(_ error: Error) -> Bool {
+        if let failure = error as? ProviderStreamFailure { return isTransient(failure.underlying) }
+        if let provider = error as? ProviderError, case .httpStatus(let code) = provider {
+            return code == 408 || code == 409 || code == 425 || code == 429 || (500...599).contains(code)
+        }
+        guard let urlError = error as? URLError else { return false }
+        return [.timedOut, .cannotConnectToHost, .networkConnectionLost, .notConnectedToInternet, .dnsLookupFailed, .cannotFindHost].contains(urlError.code)
     }
 
     private nonisolated static func performStream(config: ProviderSettings, model: String, system: String, turns: [ProviderTurn], emit: @escaping @Sendable (String) -> Void) async throws {
