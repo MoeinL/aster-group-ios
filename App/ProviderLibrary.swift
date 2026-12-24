@@ -65,23 +65,35 @@ final class ProviderLibrary {
     }
 
     init() {
-        if let data = UserDefaults.standard.data(forKey: profilesKey),
-           let decoded = try? JSONDecoder().decode([ProviderConnection].self, from: data), !decoded.isEmpty {
-            storedProfiles = decoded.map { profile in
+        let defaults = UserDefaults.standard
+        let decoded: [ProviderConnection]? = {
+            guard let data = defaults.data(forKey: profilesKey),
+                  let profiles = try? JSONDecoder().decode([ProviderConnection].self, from: data), !profiles.isEmpty else { return nil }
+            return profiles
+        }()
+        var loaded: [ProviderConnection]
+        let active: String
+        let migrated: Bool
+        if let decoded {
+            loaded = decoded.map { profile in
                 var copy = profile
                 copy.settings.apiKey = Self.readKey(service: Self.keyService(profile.id)) ?? ""
                 return copy
             }
-            let active = UserDefaults.standard.string(forKey: "aster.provider.active.v2")
-            activeProfileID = storedProfiles.contains(where: { $0.id == active }) ? (active ?? storedProfiles[0].id) : storedProfiles[0].id
+            let savedID = defaults.string(forKey: "aster.provider.active.v2")
+            active = loaded.first(where: { $0.id == savedID })?.id ?? loaded[0].id
+            migrated = false
         } else {
-            var initial = (try? JSONDecoder().decode(ProviderSettings.self, from: UserDefaults.standard.data(forKey: legacySettingsKey) ?? Data())) ?? ProviderSettings()
+            var initial = (try? JSONDecoder().decode(ProviderSettings.self, from: defaults.data(forKey: legacySettingsKey) ?? Data())) ?? ProviderSettings()
             initial.apiKey = Self.readKey(service: legacyKeychainService) ?? initial.apiKey
             let profile = ProviderConnection(name: "Default", settings: initial)
-            storedProfiles = [profile]
-            activeProfileID = profile.id
-            save()
+            loaded = [profile]
+            active = profile.id
+            migrated = true
         }
+        self.storedProfiles = loaded
+        self.activeProfileID = active
+        if migrated { save() }
     }
 
     func addProfile() {
