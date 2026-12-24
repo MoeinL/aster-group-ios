@@ -4,6 +4,14 @@ struct ProviderSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Bindable var providers: ProviderLibrary
 
+    private func defaultEndpoint(for kind: ChatProtocol) -> String {
+        switch kind {
+        case .openAI: return "https://api.openai.com/v1/chat/completions"
+        case .anthropic: return "https://api.anthropic.com/v1/messages"
+        case .gemini: return "https://generativelanguage.googleapis.com"
+        }
+    }
+
     private var endpointPlaceholder: String {
         switch providers.settings.protocolKind {
         case .openAI: return "https://api.openai.com/v1/chat/completions"
@@ -26,6 +34,14 @@ struct ProviderSettingsView: View {
                 Section("MODEL PROVIDER") {
                     Picker("Protocol", selection: $providers.settings.protocolKind) {
                         ForEach(ChatProtocol.allCases) { kind in Text(kind.rawValue).tag(kind) }
+                    }
+                    .onChange(of: providers.settings.protocolKind) { _, newKind in
+                        let knownDefaults = ["https://api.openai.com/v1/chat/completions", "https://api.anthropic.com/v1/messages", "https://generativelanguage.googleapis.com"]
+                        if knownDefaults.contains(providers.settings.baseURL) {
+                            providers.settings.baseURL = defaultEndpoint(for: newKind)
+                        } else if providers.settings.baseURL.isEmpty {
+                            providers.settings.baseURL = defaultEndpoint(for: newKind)
+                        }
                     }
                     TextField(endpointPlaceholder, text: $providers.settings.baseURL)
                         .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
