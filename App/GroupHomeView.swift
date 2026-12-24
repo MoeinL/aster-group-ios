@@ -7,9 +7,11 @@ struct GroupHomeView: View {
     @Bindable var store: PersonaLibrary
     @Bindable var providers: ProviderLibrary
     @Bindable var skills: SkillLibrary
+    @Bindable var memories: MemoryLibrary
     @State private var showingPersonaEditor = false
     @State private var showingProviderSettings = false
     @State private var showingSkills = false
+    @State private var showingMemory = false
     @State private var showingBackup = false
     @State private var editingPersona: Persona?
     @State private var selectedRoom: GroupChat?
@@ -70,6 +72,7 @@ struct GroupHomeView: View {
                     }
                     Button { showingSkills = true } label: { Label("Skills & tools · \(skills.skills.count)", systemImage: "puzzlepiece.extension") }
                     Button { showingBackup = true } label: { Label("Backup & restore", systemImage: "externaldrive") }
+                    Button { showingMemory = true } label: { Label("Memory", systemImage: "brain.head.profile") }
                 } header: { Text("SETTINGS") }
             }
             .listStyle(.insetGrouped)
@@ -83,8 +86,11 @@ struct GroupHomeView: View {
             .sheet(isPresented: $showingPersonaEditor) {
                 PersonaEditorSheet(persona: editingPersona, providers: providers) { store.save($0) }
             }
+            .sheet(isPresented: $showingMemory) {
+                MemoryManagerView(library: memories)
+            }
             .sheet(isPresented: $showingBackup) {
-                BackupManagerView(store: store, skills: skills)
+                BackupManagerView(store: store, skills: skills, memories: memories)
             }
             .sheet(isPresented: $showingSkills) {
                 SkillManagerView(library: skills)
@@ -93,7 +99,7 @@ struct GroupHomeView: View {
                 ProviderSettingsView(providers: providers)
             }
             .sheet(item: $selectedRoom) { room in
-                NavigationStack { GroupRoomView(room: room, personas: store.personas, providers: providers, skills: skills) }
+                NavigationStack { GroupRoomView(room: room, personas: store.personas, providers: providers, skills: skills, memories: memories) }
             }
         }
     }

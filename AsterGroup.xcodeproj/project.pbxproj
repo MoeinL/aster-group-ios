@@ -16,6 +16,8 @@
 		A10000000000000000000009 /* SkillLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000010 /* SkillLibrary.swift */; };
 		A1000000000000000000000A /* SkillManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000011 /* SkillManagerView.swift */; };
 		A1000000000000000000000B /* BackupManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000012 /* BackupManagerView.swift */; };
+		A1000000000000000000000C /* MemoryLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000013 /* MemoryLibrary.swift */; };
+		A1000000000000000000000D /* MemoryManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000014 /* MemoryManagerView.swift */; };
 /* End PBXBuildFile section */
 /* Begin PBXFileReference section */
 		A20000000000000000000001 /* AsterGroupApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/AsterGroupApp.swift; sourceTree = SOURCE_ROOT; };
@@ -30,13 +32,15 @@
 		A20000000000000000000010 /* SkillLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/SkillLibrary.swift; sourceTree = SOURCE_ROOT; };
 		A20000000000000000000011 /* SkillManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/SkillManagerView.swift; sourceTree = SOURCE_ROOT; };
 		A20000000000000000000012 /* BackupManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/BackupManagerView.swift; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000013 /* MemoryLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/MemoryLibrary.swift; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000014 /* MemoryManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/MemoryManagerView.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 /* Begin PBXGroup section */
-		A30000000000000000000001 = {isa = PBXGroup; children = (A20000000000000000000001, A20000000000000000000002, A20000000000000000000003, A20000000000000000000004, A20000000000000000000005, A20000000000000000000006, A20000000000000000000007, A20000000000000000000008, A20000000000000000000010, A20000000000000000000011, A20000000000000000000012, A30000000000000000000002, ); sourceTree = "<group>"; };
+		A30000000000000000000001 = {isa = PBXGroup; children = (A20000000000000000000001, A20000000000000000000002, A20000000000000000000003, A20000000000000000000004, A20000000000000000000005, A20000000000000000000006, A20000000000000000000007, A20000000000000000000008, A20000000000000000000010, A20000000000000000000011, A20000000000000000000012, A20000000000000000000013, A20000000000000000000014, A30000000000000000000002, ); sourceTree = "<group>"; };
 		A30000000000000000000002 /* Products */ = {isa = PBXGroup; children = (A20000000000000000000009, ); name = Products; sourceTree = "<group>"; };
 /* End PBXGroup section */
 /* Begin PBXSourcesBuildPhase section */
-		A40000000000000000000001 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001, A10000000000000000000002, A10000000000000000000003, A10000000000000000000004, A10000000000000000000005, A10000000000000000000006, A10000000000000000000007, A10000000000000000000008, A10000000000000000000009, A1000000000000000000000A, A1000000000000000000000B, ); runOnlyForDeploymentPostprocessing = 0; };
+		A40000000000000000000001 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001, A10000000000000000000002, A10000000000000000000003, A10000000000000000000004, A10000000000000000000005, A10000000000000000000006, A10000000000000000000007, A10000000000000000000008, A10000000000000000000009, A1000000000000000000000A, A1000000000000000000000B, A1000000000000000000000C, A1000000000000000000000D, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 /* Begin PBXFrameworksBuildPhase section */
 		A40000000000000000000002 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };

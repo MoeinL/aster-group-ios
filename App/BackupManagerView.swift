@@ -11,6 +11,8 @@ struct AsterBackupPayload: Codable {
     var personas: [Persona]
     var rooms: [GroupChat]
     var skills: [InstalledSkill]
+    var globalMemory: String
+    var dailyMemory: Data?
     var roomMessages: [String: Data]
 
     static func capture() -> AsterBackupPayload {
@@ -18,10 +20,12 @@ struct AsterBackupPayload: Codable {
         let personas = (try? JSONDecoder().decode([Persona].self, from: defaults.data(forKey: "aster.personas.v1") ?? Data())) ?? []
         let rooms = (try? JSONDecoder().decode([GroupChat].self, from: defaults.data(forKey: "aster.rooms.v1") ?? Data())) ?? []
         let skills = (try? JSONDecoder().decode([InstalledSkill].self, from: defaults.data(forKey: "aster.skills.v1") ?? Data())) ?? []
+        let globalMemory = defaults.string(forKey: "aster.memory.global.v1") ?? ""
+        let dailyMemory = defaults.data(forKey: "aster.memory.daily.v1")
         let messages = defaults.dictionaryRepresentation().reduce(into: [String: Data]()) { result, item in
             if item.key.hasPrefix("aster.room.messages."), let data = item.value as? Data { result[item.key] = data }
         }
-        return AsterBackupPayload(personas: personas, rooms: rooms, skills: skills, roomMessages: messages)
+        return AsterBackupPayload(personas: personas, rooms: rooms, skills: skills, globalMemory: globalMemory, dailyMemory: dailyMemory, roomMessages: messages)
     }
 
     func validate() throws {
@@ -31,6 +35,10 @@ struct AsterBackupPayload: Codable {
         guard Set(personaIDs).count == personaIDs.count else { throw BackupError.duplicateIDs }
         let roomIDs = rooms.map(\.id)
         guard Set(roomIDs).count == roomIDs.count else { throw BackupError.duplicateIDs }
+        if let dailyMemory {
+            guard dailyMemory.count <= 10 * 1024 * 1024,
+                  (try? JSONDecoder().decode([String: String].self, from: dailyMemory)) != nil else { throw BackupError.invalidMemory }
+        }
         let known = Set(personaIDs)
         guard rooms.allSatisfy({ Set($0.personaIDs).isSubset(of: known) && $0.personaIDs.count <= 10 }) else { throw BackupError.invalidRoom }
         let knownRooms = Set(roomIDs.map { "aster.room.messages.\($0.uuidString)" })
@@ -47,6 +55,9 @@ struct AsterBackupPayload: Codable {
         defaults.set(try encoder.encode(personas), forKey: "aster.personas.v1")
         defaults.set(try encoder.encode(rooms), forKey: "aster.rooms.v1")
         defaults.set(try encoder.encode(skills), forKey: "aster.skills.v1")
+        defaults.set(globalMemory, forKey: "aster.memory.global.v1")
+        if let dailyMemory { defaults.set(dailyMemory, forKey: "aster.memory.daily.v1") }
+        else { defaults.removeObject(forKey: "aster.memory.daily.v1") }
         for key in defaults.dictionaryRepresentation().keys where key.hasPrefix("aster.room.messages.") { defaults.removeObject(forKey: key) }
         roomMessages.forEach { defaults.set($0.value, forKey: $0.key) }
     }
@@ -71,7 +82,7 @@ struct AsterBackupDocument: FileDocument {
 }
 
 enum BackupError: LocalizedError {
-    case unsupportedVersion, tooManyItems, duplicateIDs, invalidRoom, invalidMessages, invalidFile
+    case unsupportedVersion, tooManyItems, duplicateIDs, invalidRoom, invalidMessages, invalidMemory, invalidFile
     var errorDescription: String? {
         switch self {
         case .unsupportedVersion: return "This backup format version is not supported."
@@ -79,6 +90,7 @@ enum BackupError: LocalizedError {
         case .duplicateIDs: return "The backup contains duplicate identifiers."
         case .invalidRoom: return "A room references missing personas or exceeds ten participants."
         case .invalidMessages: return "The backup contains invalid or oversized room data."
+        case .invalidMemory: return "The backup contains invalid or oversized memory data."
         case .invalidFile: return "The selected backup file is empty or invalid."
         }
     }
@@ -88,6 +100,7 @@ struct BackupManagerView: View {
     @Environment(\.dismiss) private var dismiss
     @Bindable var store: PersonaLibrary
     @Bindable var skills: SkillLibrary
+    @Bindable var memories: MemoryLibrary
     @State private var document = AsterBackupDocument()
     @State private var exporting = false
     @State private var importing = false
@@ -101,7 +114,7 @@ struct BackupManagerView: View {
                     Button { document = AsterBackupDocument(); exporting = true } label: {
                         Label("Export backup file", systemImage: "square.and.arrow.up")
                     }
-                    Text("Includes personas, rooms, messages, and installed skills. Provider API keys stay in Keychain and are not included.")
+                    Text("Includes personas, rooms, messages, skills, and memories. Provider settings and API keys are not included.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 Section("RESTORE") {
@@ -135,6 +148,7 @@ struct BackupManagerView: View {
                         try pendingRestore?.restore()
                         store.reloadFromDisk()
                         skills.reloadFromDisk()
+                        memories.reloadFromDisk()
                         pendingRestore = nil
                         alertText = "Backup restored. Provider API keys were not changed."
                     } catch { alertText = error.localizedDescription; pendingRestore = nil }

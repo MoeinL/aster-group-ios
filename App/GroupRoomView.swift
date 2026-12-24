@@ -15,6 +15,7 @@ struct GroupRoomView: View {
     let personas: [Persona]
     @Bindable var providers: ProviderLibrary
     @Bindable var skills: SkillLibrary
+    @Bindable var memories: MemoryLibrary
     @State private var lines: [RoomLine]
     @State private var draft = ""
     @State private var isReplying = false
@@ -22,8 +23,8 @@ struct GroupRoomView: View {
     @State private var alertText: String?
     @FocusState private var inputFocused: Bool
 
-    init(room: GroupChat, personas: [Persona], providers: ProviderLibrary, skills: SkillLibrary) {
-        self.room = room; self.personas = personas; self.providers = providers; self.skills = skills
+    init(room: GroupChat, personas: [Persona], providers: ProviderLibrary, skills: SkillLibrary, memories: MemoryLibrary) {
+        self.room = room; self.personas = personas; self.providers = providers; self.skills = skills; self.memories = memories
         let key = "aster.room.messages.\(room.id.uuidString)"
         _lines = State(initialValue: (try? JSONDecoder().decode([RoomLine].self, from: UserDefaults.standard.data(forKey: key) ?? Data())) ?? [])
     }
@@ -112,7 +113,7 @@ struct GroupRoomView: View {
             await withTaskGroup(of: Void.self) { group in
                 for persona in selected {
                     let lineID = UUID()
-                    let stream = providers.stream(prompt: text, persona: persona, history: history, skillContext: skills.promptContext)
+                    let stream = providers.stream(prompt: text, persona: persona, history: history, skillContext: memories.promptContext + skills.promptContext)
                     lines.append(RoomLine(id: lineID, personaID: persona.id, text: "", isUser: false))
                     group.addTask {
                         do {
