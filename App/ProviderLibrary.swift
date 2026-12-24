@@ -34,7 +34,7 @@ struct ProviderSettings: Codable, Equatable {
     }
 }
 
-struct ProviderProfile: Codable, Equatable, Identifiable {
+struct ProviderConnection: Codable, Equatable, Identifiable {
     var id: String = UUID().uuidString
     var name: String
     var settings: ProviderSettings
@@ -45,10 +45,10 @@ final class ProviderLibrary {
     private let profilesKey = "aster.provider.profiles.v2"
     private let legacySettingsKey = "aster.provider.settings.v1"
     private let legacyKeychainService = "com.moein.aster-group.provider"
-    private var storedProfiles: [ProviderProfile]
+    private var storedProfiles: [ProviderConnection]
     var activeProfileID: String
 
-    var profiles: [ProviderProfile] { storedProfiles }
+    var profiles: [ProviderConnection] { storedProfiles }
     var settings: ProviderSettings {
         get { storedProfiles.first(where: { $0.id == activeProfileID })?.settings ?? ProviderSettings() }
         set {
@@ -66,7 +66,7 @@ final class ProviderLibrary {
 
     init() {
         if let data = UserDefaults.standard.data(forKey: profilesKey),
-           let decoded = try? JSONDecoder().decode([ProviderProfile].self, from: data), !decoded.isEmpty {
+           let decoded = try? JSONDecoder().decode([ProviderConnection].self, from: data), !decoded.isEmpty {
             storedProfiles = decoded.map { profile in
                 var copy = profile
                 copy.settings.apiKey = Self.readKey(service: Self.keyService(profile.id)) ?? ""
@@ -77,7 +77,7 @@ final class ProviderLibrary {
         } else {
             var initial = (try? JSONDecoder().decode(ProviderSettings.self, from: UserDefaults.standard.data(forKey: legacySettingsKey) ?? Data())) ?? ProviderSettings()
             initial.apiKey = Self.readKey(service: legacyKeychainService) ?? initial.apiKey
-            let profile = ProviderProfile(name: "Default", settings: initial)
+            let profile = ProviderConnection(name: "Default", settings: initial)
             storedProfiles = [profile]
             activeProfileID = profile.id
             save()
@@ -85,7 +85,7 @@ final class ProviderLibrary {
     }
 
     func addProfile() {
-        let profile = ProviderProfile(name: "Provider \(storedProfiles.count + 1)", settings: ProviderSettings())
+        let profile = ProviderConnection(name: "Provider \(storedProfiles.count + 1)", settings: ProviderSettings())
         storedProfiles.append(profile)
         activeProfileID = profile.id
         save()
@@ -100,7 +100,7 @@ final class ProviderLibrary {
     }
 
     func save() {
-        let clean = storedProfiles.map { profile -> ProviderProfile in
+        let clean = storedProfiles.map { profile -> ProviderConnection in
             var copy = profile
             copy.settings.apiKey = ""
             Self.writeKey(profile.settings.apiKey, service: Self.keyService(profile.id))

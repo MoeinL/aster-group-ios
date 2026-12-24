@@ -8,7 +8,9 @@ public protocol PersonaStore: Sendable {
 
 public actor InMemoryPersonaStore: PersonaStore {
     private var values: [UUID: Persona] = [:]
-    public init(seed: [Persona] = []) { seed.forEach { values[$0.id] = $0 } }
+    public init(seed: [Persona] = []) {
+        self.values = Dictionary(uniqueKeysWithValues: seed.map { ($0.id, $0) })
+    }
     public func all() async throws -> [Persona] { values.values.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending } }
     public func save(_ persona: Persona) async throws { values[persona.id] = persona }
     public func delete(id: UUID) async throws { values.removeValue(forKey: id) }
