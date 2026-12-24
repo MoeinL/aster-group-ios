@@ -35,6 +35,11 @@ final class PersonaLibrary {
         }
     }
 
+    func reloadFromDisk() {
+        personas = (try? decode([Persona].self, key: personasKey)) ?? []
+        rooms = (try? decode([GroupChat].self, key: roomsKey)) ?? []
+    }
+
     func save(_ persona: Persona) {
         if let index = personas.firstIndex(where: { $0.id == persona.id }) { personas[index] = persona }
         else { personas.append(persona) }

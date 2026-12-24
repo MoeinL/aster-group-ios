@@ -12,8 +12,9 @@ An independently implemented iOS AI assistant and multi-persona group-chat app. 
 - OpenAI-compatible, Anthropic Messages, and Gemini streaming adapters
 - Primary model plus ordered fallback model list per profile
 - Markdown skills import, enable/disable, delete, safe file access, and bounded prompt injection
+- JSON backup and restore for personas, rooms, messages, and installed skills, with confirmation before replacement
 
-> Source milestone only: this environment has no Xcode/iOS SDK, so the app has not been compiled or simulator-tested here. OAuth, full model-group routing, backup/restore, global/day memory, browser, terminal, mounts, and Tailscale are still outstanding. No IPA is built or claimed.
+> Source milestone only: this environment has no Xcode/iOS SDK, so the app has not been compiled or simulator-tested here. OAuth, full model-group routing, global/day memory, browser, terminal, mounts, and Tailscale are still outstanding. Backups intentionally exclude provider profiles’ API keys. No IPA is built or claimed.
 
 ## Feature-parity target
 
@@ -39,8 +40,8 @@ The list is a parity target, not a claim that these modules are already implemen
 1. Convert the prototype into a real Xcode iOS app target and add UI/unit tests
 2. Finish persistent rooms, message history, persona lifecycle, and group stop/cancel
 3. Provider configuration, Keychain storage, streaming protocol adapters, retries, and fallback
-4. OAuth flows, model groups, and backup/restore
-5. Memory and skills systems
+4. OAuth flows and complete model-group routing
+5. Global and per-day memory systems
 6. Browser, terminal, mounts, networking/Tailscale, and remaining native integrations
 7. CI validation, accessibility/localization, and signed release workflow (signing credentials remain with the owner)
 

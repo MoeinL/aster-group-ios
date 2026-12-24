@@ -10,6 +10,7 @@ struct GroupHomeView: View {
     @State private var showingPersonaEditor = false
     @State private var showingProviderSettings = false
     @State private var showingSkills = false
+    @State private var showingBackup = false
     @State private var editingPersona: Persona?
     @State private var selectedRoom: GroupChat?
 
@@ -68,6 +69,7 @@ struct GroupHomeView: View {
                         Label("Provider connections", systemImage: "point.3.connected.trianglepath.dotted")
                     }
                     Button { showingSkills = true } label: { Label("Skills & tools · \(skills.skills.count)", systemImage: "puzzlepiece.extension") }
+                    Button { showingBackup = true } label: { Label("Backup & restore", systemImage: "externaldrive") }
                 } header: { Text("SETTINGS") }
             }
             .listStyle(.insetGrouped)
@@ -80,6 +82,9 @@ struct GroupHomeView: View {
             }
             .sheet(isPresented: $showingPersonaEditor) {
                 PersonaEditorSheet(persona: editingPersona, providers: providers) { store.save($0) }
+            }
+            .sheet(isPresented: $showingBackup) {
+                BackupManagerView(store: store, skills: skills)
             }
             .sheet(isPresented: $showingSkills) {
                 SkillManagerView(library: skills)

@@ -50,6 +50,10 @@ final class SkillLibrary {
         persist()
     }
 
+    func reloadFromDisk() {
+        skills = (try? JSONDecoder().decode([InstalledSkill].self, from: UserDefaults.standard.data(forKey: storageKey) ?? Data())) ?? []
+    }
+
     func setEnabled(_ enabled: Bool, for id: String) {
         guard let index = skills.firstIndex(where: { $0.id == id }) else { return }
         skills[index].enabled = enabled
