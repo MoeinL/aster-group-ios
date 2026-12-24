@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(AsterGroupCore)
+import AsterGroupCore
+#endif
 
 struct GroupHomeView: View {
     @Bindable var store: PersonaLibrary
@@ -74,7 +77,7 @@ struct GroupHomeView: View {
                 }
             }
             .sheet(isPresented: $showingPersonaEditor) {
-                PersonaEditorSheet(persona: editingPersona) { store.save($0) }
+                PersonaEditorSheet(persona: editingPersona, providers: providers) { store.save($0) }
             }
             .sheet(isPresented: $showingProviderSettings) {
                 ProviderSettingsView(providers: providers)
@@ -88,21 +91,25 @@ struct GroupHomeView: View {
 
 private struct PersonaEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Bindable var providers: ProviderLibrary
     @State private var name: String
     @State private var avatar: String
     @State private var soul: String
     @State private var memory: String
     @State private var userProfile: String
+    @State private var providerID: String
     private let existing: Persona?
     private let onSave: (Persona) -> Void
 
-    init(persona: Persona?, onSave: @escaping (Persona) -> Void) {
+    init(persona: Persona?, providers: ProviderLibrary, onSave: @escaping (Persona) -> Void) {
+        self.providers = providers
         existing = persona; self.onSave = onSave
         _name = State(initialValue: persona?.name ?? "")
         _avatar = State(initialValue: persona?.avatar ?? "sparkles")
         _soul = State(initialValue: persona?.soul ?? "")
         _memory = State(initialValue: persona?.memory ?? "")
         _userProfile = State(initialValue: persona?.userProfile ?? "")
+        _providerID = State(initialValue: persona?.providerID ?? "")
     }
 
     var body: some View {
@@ -112,6 +119,10 @@ private struct PersonaEditorSheet: View {
                     TextField("Persona name", text: $name)
                     TextField("SF Symbol", text: $avatar)
                         .textInputAutocapitalization(.never)
+                    Picker("Provider profile", selection: $providerID) {
+                        Text("Use active default").tag("")
+                        ForEach(providers.profiles) { profile in Text(profile.name).tag(profile.id) }
+                    }
                 }
                 Section {
                     editor("SOUL", hint: "Role, expertise, voice, and response rules", text: $soul)
@@ -131,7 +142,7 @@ private struct PersonaEditorSheet: View {
                     Button("Save") {
                         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
                         guard !trimmed.isEmpty else { return }
-                        onSave(Persona(id: existing?.id ?? UUID(), name: trimmed, avatar: avatar.isEmpty ? "sparkles" : avatar, soul: soul, memory: memory, userProfile: userProfile, providerID: existing?.providerID, modelGroupID: existing?.modelGroupID))
+                        onSave(Persona(id: existing?.id ?? UUID(), name: trimmed, avatar: avatar.isEmpty ? "sparkles" : avatar, soul: soul, memory: memory, userProfile: userProfile, providerID: providerID.isEmpty ? nil : providerID, modelGroupID: existing?.modelGroupID))
                         dismiss()
                     }.disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }

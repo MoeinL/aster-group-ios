@@ -7,8 +7,10 @@ An independently implemented iOS AI assistant and multi-persona group-chat app. 
 - Native Xcode iOS app target (`AsterGroup.xcodeproj`) plus Swift Package core
 - SwiftUI home, group room, and persona editor (`SOUL`, `MEMORY`, `USER`)
 - Persistent room chat history is sent as conversation context on follow-up turns
+- Multiple named provider profiles; API keys stay separately in Keychain
+- Each persona can select a saved provider profile or follow the active default
 - OpenAI-compatible, Anthropic Messages, and Gemini streaming adapters
-- Primary model plus ordered fallback model list; API key stored in iOS Keychain
+- Primary model plus ordered fallback model list per profile
 
 > Source milestone only: this environment has no Xcode/iOS SDK, so the app has not been compiled or simulator-tested here. OAuth, model groups across provider profiles, response-history context, retries/backoff, and the remaining integrations are not yet implemented. No IPA is built or claimed.
 

@@ -1,5 +1,8 @@
 import SwiftUI
 import Observation
+#if canImport(AsterGroupCore)
+import AsterGroupCore
+#endif
 
 @main
 struct AsterGroupApp: App {

@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(AsterGroupCore)
+import AsterGroupCore
+#endif
 
 private struct RoomLine: Identifiable, Codable {
     var id: UUID = UUID()

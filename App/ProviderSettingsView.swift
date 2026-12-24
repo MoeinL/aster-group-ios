@@ -31,6 +31,15 @@ struct ProviderSettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section("SAVED PROVIDERS") {
+                    Picker("Configuration", selection: $providers.activeProfileID) {
+                        ForEach(providers.profiles) { profile in Text(profile.name).tag(profile.id) }
+                    }
+                    TextField("Profile name", text: $providers.activeProfileName)
+                    if providers.profiles.count > 1 {
+                        Button("Delete this configuration", role: .destructive) { providers.removeActiveProfile() }
+                    }
+                }
                 Section("MODEL PROVIDER") {
                     Picker("Protocol", selection: $providers.settings.protocolKind) {
                         ForEach(ChatProtocol.allCases) { kind in Text(kind.rawValue).tag(kind) }
@@ -62,7 +71,10 @@ struct ProviderSettingsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save") { providers.save(); dismiss() } }
+                ToolbarItemGroup(placement: .confirmationAction) {
+                    Button { providers.addProfile() } label: { Image(systemName: "plus") }.accessibilityLabel("Add provider profile")
+                    Button("Save") { providers.save(); dismiss() }
+                }
             }
         }
     }

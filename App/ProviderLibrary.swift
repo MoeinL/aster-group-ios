@@ -32,28 +32,86 @@ struct ProviderSettings: Codable, Equatable {
     }
 }
 
+struct ProviderProfile: Codable, Equatable, Identifiable {
+    var id: String = UUID().uuidString
+    var name: String
+    var settings: ProviderSettings
+}
+
 @MainActor @Observable
 final class ProviderLibrary {
-    private let settingsKey = "aster.provider.settings.v1"
-    private let keychainService = "com.moein.aster-group.provider"
-    var settings: ProviderSettings
+    private let profilesKey = "aster.provider.profiles.v2"
+    private let legacySettingsKey = "aster.provider.settings.v1"
+    private let legacyKeychainService = "com.moein.aster-group.provider"
+    private var storedProfiles: [ProviderProfile]
+    var activeProfileID: String
+
+    var profiles: [ProviderProfile] { storedProfiles }
+    var settings: ProviderSettings {
+        get { storedProfiles.first(where: { $0.id == activeProfileID })?.settings ?? ProviderSettings() }
+        set {
+            guard let index = storedProfiles.firstIndex(where: { $0.id == activeProfileID }) else { return }
+            storedProfiles[index].settings = newValue
+        }
+    }
+    var activeProfileName: String {
+        get { storedProfiles.first(where: { $0.id == activeProfileID })?.name ?? "Provider" }
+        set {
+            guard let index = storedProfiles.firstIndex(where: { $0.id == activeProfileID }) else { return }
+            storedProfiles[index].name = newValue
+        }
+    }
 
     init() {
-        if let data = UserDefaults.standard.data(forKey: settingsKey), let saved = try? JSONDecoder().decode(ProviderSettings.self, from: data) { settings = saved }
-        else { settings = ProviderSettings() }
-        settings.apiKey = Self.readKey(service: keychainService) ?? ""
+        if let data = UserDefaults.standard.data(forKey: profilesKey),
+           let decoded = try? JSONDecoder().decode([ProviderProfile].self, from: data), !decoded.isEmpty {
+            storedProfiles = decoded.map { profile in
+                var copy = profile
+                copy.settings.apiKey = Self.readKey(service: Self.keyService(profile.id)) ?? ""
+                return copy
+            }
+            let active = UserDefaults.standard.string(forKey: "aster.provider.active.v2")
+            activeProfileID = storedProfiles.contains(where: { $0.id == active }) ? (active ?? storedProfiles[0].id) : storedProfiles[0].id
+        } else {
+            var initial = (try? JSONDecoder().decode(ProviderSettings.self, from: UserDefaults.standard.data(forKey: legacySettingsKey) ?? Data())) ?? ProviderSettings()
+            initial.apiKey = Self.readKey(service: legacyKeychainService) ?? initial.apiKey
+            let profile = ProviderProfile(name: "Default", settings: initial)
+            storedProfiles = [profile]
+            activeProfileID = profile.id
+            save()
+        }
+    }
+
+    func addProfile() {
+        let profile = ProviderProfile(name: "Provider \(storedProfiles.count + 1)", settings: ProviderSettings())
+        storedProfiles.append(profile)
+        activeProfileID = profile.id
+        save()
+    }
+
+    func removeActiveProfile() {
+        guard storedProfiles.count > 1, let index = storedProfiles.firstIndex(where: { $0.id == activeProfileID }) else { return }
+        let removed = storedProfiles.remove(at: index)
+        Self.deleteKey(service: Self.keyService(removed.id))
+        activeProfileID = storedProfiles[0].id
+        save()
     }
 
     func save() {
-        let key = settings.apiKey
-        var persisted = settings
-        persisted.apiKey = ""
-        if let data = try? JSONEncoder().encode(persisted) { UserDefaults.standard.set(data, forKey: settingsKey) }
-        Self.writeKey(key, service: keychainService)
+        let clean = storedProfiles.map { profile -> ProviderProfile in
+            var copy = profile
+            copy.settings.apiKey = ""
+            Self.writeKey(profile.settings.apiKey, service: Self.keyService(profile.id))
+            return copy
+        }
+        if let data = try? JSONEncoder().encode(clean) { UserDefaults.standard.set(data, forKey: profilesKey) }
+        UserDefaults.standard.set(activeProfileID, forKey: "aster.provider.active.v2")
     }
 
+    private static func keyService(_ id: String) -> String { "com.moein.aster-group.provider.\(id)" }
+
     func stream(prompt: String, persona: Persona, history: [ProviderTurn]) -> AsyncThrowingStream<String, Error> {
-        let config = settings
+        let config = storedProfiles.first(where: { $0.id == persona.providerID })?.settings ?? settings
         let system = "\(persona.soul)\n\nMemory:\n\(persona.memory)\n\nUser context:\n\(persona.userProfile)"
         let turns = history.isEmpty ? [ProviderTurn(role: "user", content: prompt)] : history
         let fallbacks = ([config.model] + config.fallbackModels.split(whereSeparator: \.isNewline).map { String($0).trimmingCharacters(in: .whitespaces) }).filter { !$0.isEmpty }
@@ -154,6 +212,11 @@ final class ProviderLibrary {
         var result: CFTypeRef?
         guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess, let data = result as? Data else { return nil }
         return String(data: data, encoding: .utf8)
+    }
+
+    private static func deleteKey(service: String) {
+        let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: "api-key"]
+        SecItemDelete(query as CFDictionary)
     }
 
     private static func writeKey(_ key: String, service: String) {
