@@ -39,7 +39,7 @@ struct SkillManagerView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
                 ToolbarItem(placement: .primaryAction) { Button { isImporting = true } label: { Label("Import", systemImage: "square.and.arrow.down") } }
             }
-            .fileImporter(isPresented: $isImporting, allowedContentTypes: [.plainText, .markdown], allowsMultipleSelection: true, onCompletion: handleImport)
+            .fileImporter(isPresented: $isImporting, allowedContentTypes: [.plainText, UTType(filenameExtension: "md") ?? .plainText], allowsMultipleSelection: true, onCompletion: handleImport)
             .alert(errorText == nil ? "Import complete" : "Skill import", isPresented: Binding(get: { errorText != nil || statusText != nil }, set: { if !$0 { errorText = nil; statusText = nil } })) {
                 Button("OK", role: .cancel) { errorText = nil; statusText = nil }
             } message: { Text(errorText ?? statusText ?? "") }
