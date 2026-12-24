@@ -1,8 +1,7 @@
 import SwiftUI
-import AsterGroupCore
 
-private struct RoomLine: Identifiable {
-    let id = UUID()
+private struct RoomLine: Identifiable, Codable {
+    var id: UUID = UUID()
     let personaID: UUID?
     var text: String
     let isUser: Bool
@@ -11,12 +10,22 @@ private struct RoomLine: Identifiable {
 struct GroupRoomView: View {
     let room: GroupChat
     let personas: [Persona]
-    @State private var lines: [RoomLine] = []
+    @Bindable var providers: ProviderLibrary
+    @State private var lines: [RoomLine]
     @State private var draft = ""
     @State private var isReplying = false
+    @State private var replyTask: Task<Void, Never>?
+    @State private var alertText: String?
     @FocusState private var inputFocused: Bool
 
+    init(room: GroupChat, personas: [Persona], providers: ProviderLibrary) {
+        self.room = room; self.personas = personas; self.providers = providers
+        let key = "aster.room.messages.\(room.id.uuidString)"
+        _lines = State(initialValue: (try? JSONDecoder().decode([RoomLine].self, from: UserDefaults.standard.data(forKey: key) ?? Data())) ?? [])
+    }
+
     private var roomPersonas: [Persona] { personas.filter { room.personaIDs.contains($0.id) } }
+    private var storageKey: String { "aster.room.messages.\(room.id.uuidString)" }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -25,30 +34,31 @@ struct GroupRoomView: View {
                     LazyVStack(spacing: 16) {
                         if lines.isEmpty { welcome }
                         ForEach(lines) { line in
-                            MessageBubble(line: line, persona: roomPersonas.first { $0.id == line.personaID })
-                                .id(line.id)
-                        }
-                        if isReplying {
-                            HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Personas are responding…").font(.caption).foregroundStyle(.secondary) }
-                                .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 8)
+                            MessageBubble(line: line, persona: roomPersonas.first { $0.id == line.personaID }).id(line.id)
                         }
                     }.padding(.horizontal, 16).padding(.vertical, 20)
                 }
-                .onChange(of: lines.count) { _, _ in if let last = lines.last { withAnimation { proxy.scrollTo(last.id, anchor: .bottom) } } }
+                .onChange(of: lines.count) { _, _ in
+                    saveLines()
+                    if let last = lines.last { withAnimation { proxy.scrollTo(last.id, anchor: .bottom) } }
+                }
+                .onChange(of: lines.map(\.text)) { _, _ in saveLines() }
             }
             composer
         }
         .background(Color(uiColor: .systemGroupedBackground))
-        .navigationTitle(room.title)
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(room.title).navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     ForEach(roomPersonas) { persona in Label(persona.name, systemImage: persona.avatar) }
-                } label: { Image(systemName: "person.2") }
-                .accessibilityLabel("Room personas")
+                } label: { Image(systemName: "person.2") }.accessibilityLabel("Room personas")
             }
         }
+        .alert("Chat request", isPresented: Binding(get: { alertText != nil }, set: { if !$0 { alertText = nil } })) {
+            Button("OK", role: .cancel) { alertText = nil }
+        } message: { Text(alertText ?? "") }
+        .onDisappear { replyTask?.cancel() }
     }
 
     private var welcome: some View {
@@ -63,7 +73,7 @@ struct GroupRoomView: View {
                         .padding(.horizontal, 9).padding(.vertical, 6).background(.indigo.opacity(0.09), in: Capsule())
                 }
             }.padding(.top, 3)
-            Text("API connection is not configured yet").font(.caption2).foregroundStyle(.tertiary).padding(.top, 7)
+            Text("Open Provider connections to add an API endpoint, model, and key.").font(.caption2).foregroundStyle(.tertiary).padding(.top, 7)
         }.frame(maxWidth: .infinity).padding(.top, 70).padding(.horizontal, 24)
     }
 
@@ -73,10 +83,11 @@ struct GroupRoomView: View {
                 .lineLimit(1...5).focused($inputFocused).padding(.horizontal, 14).padding(.vertical, 11)
                 .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22))
                 .submitLabel(.send).onSubmit(send)
-            Button(action: send) {
-                Image(systemName: "arrow.up").font(.system(size: 16, weight: .bold)).foregroundStyle(.white)
-                    .frame(width: 42, height: 42).background(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? Color.gray : Color.indigo, in: Circle())
-            }.disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isReplying).accessibilityLabel("Send message")
+            Button { isReplying ? replyTask?.cancel() : send() } label: {
+                Image(systemName: isReplying ? "stop.fill" : "arrow.up").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                    .frame(width: 42, height: 42).background(isReplying ? Color.red : Color.indigo, in: Circle())
+            }.disabled(!isReplying && draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .accessibilityLabel(isReplying ? "Stop generating" : "Send message")
         }.padding(.horizontal, 14).padding(.vertical, 10).background(.ultraThinMaterial)
     }
 
@@ -84,28 +95,51 @@ struct GroupRoomView: View {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !isReplying else { return }
         draft = ""
-        lines.append(RoomLine(personaID: nil, text: text, isUser: true))
+        lines.append(RoomLine(personaID: nil, text: text, isUser: true)); saveLines()
         let selected = GroupChatCoordinator().selectedPersonas(roomPersonas, for: text)
-        guard !selected.isEmpty else {
-            lines.append(RoomLine(personaID: nil, text: "No room persona matched that mention. Try one of the names shown above.", isUser: false))
-            return
-        }
+        guard !selected.isEmpty else { alertText = "No room persona matched that @mention."; return }
         isReplying = true
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(450))
-            for persona in selected {
-                let prefix = text.contains("@") ? "I’m \(persona.name). " : "\(persona.name) here. "
-                lines.append(RoomLine(personaID: persona.id, text: prefix + "The group chat UI is ready. Connect a model provider to enable AI responses.", isUser: false))
+        replyTask = Task { @MainActor in
+            await withTaskGroup(of: Void.self) { group in
+                for persona in selected {
+                    let lineID = UUID()
+                    let stream = providers.stream(prompt: text, persona: persona)
+                    lines.append(RoomLine(id: lineID, personaID: persona.id, text: "", isUser: false))
+                    group.addTask {
+                        do {
+                            for try await chunk in stream {
+                                guard !Task.isCancelled else { break }
+                                await MainActor.run {
+                                    guard let index = lines.firstIndex(where: { $0.id == lineID }) else { return }
+                                    lines[index].text += chunk
+                                }
+                            }
+                        } catch is CancellationError {
+                        } catch {
+                            await MainActor.run {
+                                guard let index = lines.firstIndex(where: { $0.id == lineID }) else { return }
+                                lines[index].text = "Request failed: \(error.localizedDescription)"
+                            }
+                        }
+                    }
+                }
             }
+            if Task.isCancelled {
+                for index in lines.indices where !lines[index].isUser && lines[index].text.isEmpty { lines[index].text = "Generation stopped." }
+            }
+            saveLines()
             isReplying = false
         }
+    }
+
+    private func saveLines() {
+        if let data = try? JSONEncoder().encode(lines) { UserDefaults.standard.set(data, forKey: storageKey) }
     }
 }
 
 private struct MessageBubble: View {
     let line: RoomLine
     let persona: Persona?
-
     var body: some View {
         HStack(alignment: .top, spacing: 9) {
             if !line.isUser {
@@ -114,7 +148,7 @@ private struct MessageBubble: View {
             } else { Spacer(minLength: 38) }
             VStack(alignment: line.isUser ? .trailing : .leading, spacing: 4) {
                 if !line.isUser, let persona { Text(persona.name).font(.caption2.weight(.semibold)).foregroundStyle(.secondary) }
-                Text(line.text).font(.body).foregroundStyle(line.isUser ? .white : .primary)
+                Text(line.text.isEmpty ? "…" : line.text).font(.body).foregroundStyle(line.isUser ? .white : .primary)
                     .padding(.horizontal, 13).padding(.vertical, 10)
                     .background(line.isUser ? Color.indigo : Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 17))
             }

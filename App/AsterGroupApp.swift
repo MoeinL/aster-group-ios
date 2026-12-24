@@ -1,14 +1,14 @@
 import SwiftUI
 import Observation
-import AsterGroupCore
 
 @main
 struct AsterGroupApp: App {
     @State private var store = PersonaLibrary()
+    @State private var providers = ProviderLibrary()
 
     var body: some Scene {
         WindowGroup {
-            GroupHomeView(store: store)
+            GroupHomeView(store: store, providers: providers)
                 .preferredColorScheme(nil)
         }
     }

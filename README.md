@@ -4,13 +4,15 @@ An independently implemented iOS AI assistant and multi-persona group-chat app. 
 
 ## Current milestone
 
+- Native Xcode iOS app target (`AsterGroup.xcodeproj`) plus Swift Package core
 - SwiftUI home, group room, and persona editor (`SOUL`, `MEMORY`, `USER`)
-- Local persona and room persistence
+- Local persona and room persistence; chat lines persist per room
 - Three starter personas; add, edit, and remove personas
-- `@Persona` dispatch logic and initial chat interaction shell
-- Core domain package with concurrent streaming orchestration interfaces
+- `@Persona` dispatch with parallel streamed responses and a stop control
+- OpenAI-compatible Chat Completions streaming client
+- Provider URL/model configuration and API key stored in iOS Keychain
 
-> This is currently a UI and domain prototype. Replies are placeholder text. Provider connections and the full feature set are not implemented yet. No IPA is built or claimed.
+> This milestone is implemented in source but has not been compiled or simulator-tested here because this environment has no Xcode/iOS SDK. Anthropic, Gemini, OAuth, retries, and fallback are not yet implemented. No IPA is built or claimed.
 
 ## Feature-parity target
 
@@ -27,9 +29,9 @@ The list is a parity target, not a claim that these modules are already implemen
 ## Open in Xcode
 
 1. On a Mac with Xcode 15 or newer, clone this repository.
-2. Open the repository folder or `Package.swift` in Xcode.
-3. Add the `AsterGroupApp` sources to a standard iOS App target (SwiftUI lifecycle, iOS 17 deployment target). The current package executable is a prototype target; a signed IPA requires a standard Xcode iOS application target.
-4. Build and run on an iOS 17+ simulator/device.
+2. Open `AsterGroup.xcodeproj` and select the AsterGroup scheme.
+3. Select an iOS 17+ simulator or device and build/run. Set your own signing team for a physical device.
+4. `Package.swift` also exposes the independent core and app prototype targets for Swift Package workflows.
 
 ## Roadmap
 

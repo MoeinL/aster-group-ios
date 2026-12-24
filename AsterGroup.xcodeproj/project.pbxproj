@@ -1,0 +1,59 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+/* Begin PBXBuildFile section */
+		A10000000000000000000001 /* AsterGroupApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* AsterGroupApp.swift */; };
+		A10000000000000000000002 /* GroupHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* GroupHomeView.swift */; };
+		A10000000000000000000003 /* GroupRoomView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* GroupRoomView.swift */; };
+		A10000000000000000000004 /* ProviderLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000004 /* ProviderLibrary.swift */; };
+		A10000000000000000000005 /* ProviderSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000005 /* ProviderSettingsView.swift */; };
+		A10000000000000000000006 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000006 /* Models.swift */; };
+		A10000000000000000000007 /* GroupChat.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000007 /* GroupChat.swift */; };
+		A10000000000000000000008 /* Coordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000008 /* Coordinator.swift */; };
+/* End PBXBuildFile section */
+/* Begin PBXFileReference section */
+		A20000000000000000000001 /* AsterGroupApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/AsterGroupApp.swift; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000002 /* GroupHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/GroupHomeView.swift; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000003 /* GroupRoomView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/GroupRoomView.swift; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000004 /* ProviderLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/ProviderLibrary.swift; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000005 /* ProviderSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/ProviderSettingsView.swift; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000006 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/AsterGroupCore/Models.swift; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000007 /* GroupChat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/AsterGroupCore/GroupChat.swift; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000008 /* Coordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/AsterGroupCore/Coordinator.swift; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000009 /* AsterGroup.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AsterGroup.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+/* Begin PBXGroup section */
+		A30000000000000000000001 = {isa = PBXGroup; children = (A20000000000000000000001, A20000000000000000000002, A20000000000000000000003, A20000000000000000000004, A20000000000000000000005, A20000000000000000000006, A20000000000000000000007, A20000000000000000000008, A30000000000000000000002, ); sourceTree = "<group>"; };
+		A30000000000000000000002 /* Products */ = {isa = PBXGroup; children = (A20000000000000000000009, ); name = Products; sourceTree = "<group>"; };
+/* End PBXGroup section */
+/* Begin PBXSourcesBuildPhase section */
+		A40000000000000000000001 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001, A10000000000000000000002, A10000000000000000000003, A10000000000000000000004, A10000000000000000000005, A10000000000000000000006, A10000000000000000000007, A10000000000000000000008, ); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+/* Begin PBXFrameworksBuildPhase section */
+		A40000000000000000000002 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+/* Begin PBXResourcesBuildPhase section */
+		A40000000000000000000003 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+/* Begin PBXNativeTarget section */
+		A50000000000000000000001 /* AsterGroup */ = {isa = PBXNativeTarget; buildConfigurationList = A60000000000000000000001; buildPhases = (A40000000000000000000001, A40000000000000000000002, A40000000000000000000003, ); buildRules = (); dependencies = (); name = AsterGroup; productName = AsterGroup; productReference = A20000000000000000000009; productType = "com.apple.product-type.application"; };
+/* End PBXNativeTarget section */
+/* Begin PBXProject section */
+		A50000000000000000000002 = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 1600; TargetAttributes = {A50000000000000000000001 = {CreatedOnToolsVersion = 16.0; }; }; }; buildConfigurationList = A60000000000000000000002; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base, ); mainGroup = A30000000000000000000001; productRefGroup = A30000000000000000000002; projectDirPath = ""; projectRoot = ""; targets = (A50000000000000000000001, ); };
+/* End PBXProject section */
+/* Begin XCBuildConfiguration section */
+		A70000000000000000000001 = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "Aster Group"; INFOPLIST_KEY_UILaunchScreen_Generation = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", ); PRODUCT_BUNDLE_IDENTIFIER = com.moein.astergroup; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
+		A70000000000000000000002 = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "Aster Group"; INFOPLIST_KEY_UILaunchScreen_Generation = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", ); PRODUCT_BUNDLE_IDENTIFIER = com.moein.astergroup; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
+		A70000000000000000000003 = {isa = XCBuildConfiguration; buildSettings = {IPHONEOS_DEPLOYMENT_TARGET = 17.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; }; name = Debug; };
+		A70000000000000000000004 = {isa = XCBuildConfiguration; buildSettings = {IPHONEOS_DEPLOYMENT_TARGET = 17.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; }; name = Release; };
+/* End XCBuildConfiguration section */
+/* Begin XCConfigurationList section */
+		A60000000000000000000001 = {isa = XCConfigurationList; buildConfigurations = (A70000000000000000000001, A70000000000000000000002, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A60000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (A70000000000000000000003, A70000000000000000000004, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+	};
+	rootObject = A50000000000000000000002;
+}
