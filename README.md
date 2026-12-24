@@ -9,10 +9,10 @@ An independently implemented iOS AI assistant and multi-persona group-chat app. 
 - Local persona and room persistence; chat lines persist per room
 - Three starter personas; add, edit, and remove personas
 - `@Persona` dispatch with parallel streamed responses and a stop control
-- OpenAI-compatible Chat Completions streaming client
-- Provider URL/model configuration and API key stored in iOS Keychain
+- Configurable OpenAI-compatible, Anthropic Messages, and Gemini streaming protocols
+- Primary model plus ordered fallback model list; API key stored in iOS Keychain
 
-> This milestone is implemented in source but has not been compiled or simulator-tested here because this environment has no Xcode/iOS SDK. Anthropic, Gemini, OAuth, retries, and fallback are not yet implemented. No IPA is built or claimed.
+> Source milestone only: this environment has no Xcode/iOS SDK, so the app has not been compiled or simulator-tested here. OAuth, model groups across provider profiles, response-history context, retries/backoff, and the remaining integrations are not yet implemented. No IPA is built or claimed.
 
 ## Feature-parity target
 
