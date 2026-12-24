@@ -110,9 +110,9 @@ final class ProviderLibrary {
 
     private static func keyService(_ id: String) -> String { "com.moein.aster-group.provider.\(id)" }
 
-    func stream(prompt: String, persona: Persona, history: [ProviderTurn]) -> AsyncThrowingStream<String, Error> {
+    func stream(prompt: String, persona: Persona, history: [ProviderTurn], skillContext: String) -> AsyncThrowingStream<String, Error> {
         let config = storedProfiles.first(where: { $0.id == persona.providerID })?.settings ?? settings
-        let system = "\(persona.soul)\n\nMemory:\n\(persona.memory)\n\nUser context:\n\(persona.userProfile)"
+        let system = "\(persona.soul)\n\nMemory:\n\(persona.memory)\n\nUser context:\n\(persona.userProfile)\(skillContext)"
         let turns = history.isEmpty ? [ProviderTurn(role: "user", content: prompt)] : history
         let fallbacks = ([config.model] + config.fallbackModels.split(whereSeparator: \.isNewline).map { String($0).trimmingCharacters(in: .whitespaces) }).filter { !$0.isEmpty }
         return AsyncThrowingStream { continuation in

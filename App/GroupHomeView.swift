@@ -6,8 +6,10 @@ import AsterGroupCore
 struct GroupHomeView: View {
     @Bindable var store: PersonaLibrary
     @Bindable var providers: ProviderLibrary
+    @Bindable var skills: SkillLibrary
     @State private var showingPersonaEditor = false
     @State private var showingProviderSettings = false
+    @State private var showingSkills = false
     @State private var editingPersona: Persona?
     @State private var selectedRoom: GroupChat?
 
@@ -65,7 +67,7 @@ struct GroupHomeView: View {
                     Button { showingProviderSettings = true } label: {
                         Label("Provider connections", systemImage: "point.3.connected.trianglepath.dotted")
                     }
-                    Label("Skills & tools", systemImage: "puzzlepiece.extension")
+                    Button { showingSkills = true } label: { Label("Skills & tools · \(skills.skills.count)", systemImage: "puzzlepiece.extension") }
                 } header: { Text("SETTINGS") }
             }
             .listStyle(.insetGrouped)
@@ -79,11 +81,14 @@ struct GroupHomeView: View {
             .sheet(isPresented: $showingPersonaEditor) {
                 PersonaEditorSheet(persona: editingPersona, providers: providers) { store.save($0) }
             }
+            .sheet(isPresented: $showingSkills) {
+                SkillManagerView(library: skills)
+            }
             .sheet(isPresented: $showingProviderSettings) {
                 ProviderSettingsView(providers: providers)
             }
             .sheet(item: $selectedRoom) { room in
-                NavigationStack { GroupRoomView(room: room, personas: store.personas, providers: providers) }
+                NavigationStack { GroupRoomView(room: room, personas: store.personas, providers: providers, skills: skills) }
             }
         }
     }

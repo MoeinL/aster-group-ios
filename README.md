@@ -11,8 +11,9 @@ An independently implemented iOS AI assistant and multi-persona group-chat app. 
 - Each persona can select a saved provider profile or follow the active default
 - OpenAI-compatible, Anthropic Messages, and Gemini streaming adapters
 - Primary model plus ordered fallback model list per profile
+- Markdown skills import, enable/disable, delete, safe file access, and bounded prompt injection
 
-> Source milestone only: this environment has no Xcode/iOS SDK, so the app has not been compiled or simulator-tested here. OAuth, model groups across provider profiles, response-history context, retries/backoff, and the remaining integrations are not yet implemented. No IPA is built or claimed.
+> Source milestone only: this environment has no Xcode/iOS SDK, so the app has not been compiled or simulator-tested here. OAuth, full model-group routing, backup/restore, global/day memory, browser, terminal, mounts, and Tailscale are still outstanding. No IPA is built or claimed.
 
 ## Feature-parity target
 
