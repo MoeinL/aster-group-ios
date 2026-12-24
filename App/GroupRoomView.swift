@@ -99,11 +99,16 @@ struct GroupRoomView: View {
         let selected = GroupChatCoordinator().selectedPersonas(roomPersonas, for: text)
         guard !selected.isEmpty else { alertText = "No room persona matched that @mention."; return }
         isReplying = true
+        let history = lines.map { line -> ProviderTurn in
+            if line.isUser { return ProviderTurn(role: "user", content: line.text) }
+            let speaker = roomPersonas.first(where: { $0.id == line.personaID })?.name ?? "Persona"
+            return ProviderTurn(role: "assistant", content: "[\(speaker)] \(line.text)")
+        }.filter { !$0.content.isEmpty }
         replyTask = Task { @MainActor in
             await withTaskGroup(of: Void.self) { group in
                 for persona in selected {
                     let lineID = UUID()
-                    let stream = providers.stream(prompt: text, persona: persona)
+                    let stream = providers.stream(prompt: text, persona: persona, history: history)
                     lines.append(RoomLine(id: lineID, personaID: persona.id, text: "", isUser: false))
                     group.addTask {
                         do {

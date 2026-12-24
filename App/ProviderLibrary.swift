@@ -8,6 +8,11 @@ enum ChatProtocol: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+struct ProviderTurn: Sendable {
+    let role: String
+    let content: String
+}
+
 struct ProviderSettings: Codable, Equatable {
     var protocolKind: ChatProtocol = .openAI
     var baseURL = "https://api.openai.com/v1/chat/completions"
@@ -47,9 +52,10 @@ final class ProviderLibrary {
         Self.writeKey(key, service: keychainService)
     }
 
-    func stream(prompt: String, persona: Persona) -> AsyncThrowingStream<String, Error> {
+    func stream(prompt: String, persona: Persona, history: [ProviderTurn]) -> AsyncThrowingStream<String, Error> {
         let config = settings
         let system = "\(persona.soul)\n\nMemory:\n\(persona.memory)\n\nUser context:\n\(persona.userProfile)"
+        let turns = history.isEmpty ? [ProviderTurn(role: "user", content: prompt)] : history
         let fallbacks = ([config.model] + config.fallbackModels.split(whereSeparator: \.isNewline).map { String($0).trimmingCharacters(in: .whitespaces) }).filter { !$0.isEmpty }
         return AsyncThrowingStream { continuation in
             let task = Task {
@@ -58,7 +64,7 @@ final class ProviderLibrary {
                     var lastError: Error = ProviderError.badResponse
                     for model in fallbacks {
                         do {
-                            try await Self.performStream(config: config, model: model, system: system, prompt: prompt) { continuation.yield($0) }
+                            try await Self.performStream(config: config, model: model, system: system, turns: turns) { continuation.yield($0) }
                             continuation.finish()
                             return
                         } catch {
@@ -74,7 +80,7 @@ final class ProviderLibrary {
         }
     }
 
-    private nonisolated static func performStream(config: ProviderSettings, model: String, system: String, prompt: String, emit: @escaping @Sendable (String) -> Void) async throws {
+    private nonisolated static func performStream(config: ProviderSettings, model: String, system: String, turns: [ProviderTurn], emit: @escaping @Sendable (String) -> Void) async throws {
         guard var components = URLComponents(string: config.baseURL), ["https", "http"].contains(components.scheme?.lowercased() ?? "") else { throw ProviderError.invalidEndpoint }
         if config.protocolKind == .gemini {
             components.path = "/v1beta/models/\(model):streamGenerateContent"
@@ -88,16 +94,20 @@ final class ProviderLibrary {
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         var body: [String: Any]
+        let chatTurns = turns.map { ["role": $0.role, "content": $0.content] }
+        let geminiTurns = turns.map { turn -> [String: Any] in
+            ["role": turn.role == "assistant" ? "model" : "user", "parts": [["text": turn.content]]]
+        }
         switch config.protocolKind {
         case .openAI:
             request.setValue("Bearer \(config.apiKey)", forHTTPHeaderField: "Authorization")
-            body = ["model": model, "messages": [["role": "system", "content": system], ["role": "user", "content": prompt]], "stream": true]
+            body = ["model": model, "messages": [["role": "system", "content": system]] + chatTurns, "stream": true]
         case .anthropic:
             request.setValue(config.apiKey, forHTTPHeaderField: "x-api-key")
             request.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
-            body = ["model": model, "max_tokens": 4096, "system": system, "messages": [["role": "user", "content": prompt]], "stream": true]
+            body = ["model": model, "max_tokens": 4096, "system": system, "messages": chatTurns, "stream": true]
         case .gemini:
-            body = ["systemInstruction": ["parts": [["text": system]]], "contents": [["role": "user", "parts": [["text": prompt]]]], "generationConfig": ["candidateCount": 1]]
+            body = ["systemInstruction": ["parts": [["text": system]]], "contents": geminiTurns, "generationConfig": ["candidateCount": 1]]
         }
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         var didEmitText = false
