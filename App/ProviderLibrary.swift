@@ -65,6 +65,9 @@ final class ProviderLibrary {
     }
 
     init() {
+        // Initialize stored properties before reading instance configuration keys.
+        self.storedProfiles = []
+        self.activeProfileID = ""
         let defaults = UserDefaults.standard
         let decoded: [ProviderConnection]? = {
             guard let data = defaults.data(forKey: profilesKey),
