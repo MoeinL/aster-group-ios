@@ -73,8 +73,8 @@ struct GroupHomeView: View {
             .sheet(isPresented: $showingPersonaEditor) {
                 PersonaEditorSheet(persona: editingPersona) { store.save($0) }
             }
-            .navigationDestination(item: $selectedRoom) { room in
-                GroupRoomView(room: room, personas: store.personas)
+            .sheet(item: $selectedRoom) { room in
+                NavigationStack { GroupRoomView(room: room, personas: store.personas) }
             }
         }
     }
