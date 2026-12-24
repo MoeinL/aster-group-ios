@@ -1,0 +1,144 @@
+import SwiftUI
+import AsterGroupCore
+
+struct GroupHomeView: View {
+    @Bindable var store: PersonaLibrary
+    @State private var showingPersonaEditor = false
+    @State private var editingPersona: Persona?
+    @State private var selectedRoom: GroupChat?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(store.rooms) { room in
+                        Button { selectedRoom = room } label: {
+                            HStack(spacing: 14) {
+                                Image(systemName: "person.3.fill")
+                                    .font(.title3).foregroundStyle(.white)
+                                    .frame(width: 48, height: 48)
+                                    .background(LinearGradient(colors: [.indigo, .purple], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 15))
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(room.title).font(.headline).foregroundStyle(.primary)
+                                    Text("\(room.personaIDs.count) personas · Group chat")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                            }.padding(.vertical, 5)
+                        }.buttonStyle(.plain)
+                    }
+                } header: { Text("GROUP CHATS") }
+
+                Section {
+                    ForEach(store.personas) { persona in
+                        Button {
+                            editingPersona = persona
+                            showingPersonaEditor = true
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: persona.avatar).font(.title2).foregroundStyle(.indigo)
+                                    .frame(width: 42, height: 42).background(.indigo.opacity(0.1), in: Circle())
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(persona.name).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                                    Text(persona.soul.isEmpty ? "Add a persona description" : persona.soul)
+                                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                }
+                                Spacer()
+                                Image(systemName: "slider.horizontal.3").font(.caption).foregroundStyle(.tertiary)
+                            }.padding(.vertical, 3)
+                        }.buttonStyle(.plain)
+                        .swipeActions {
+                            Button(role: .destructive) { store.remove(persona) } label: { Label("Delete", systemImage: "trash") }
+                        }
+                    }
+                    Button { editingPersona = nil; showingPersonaEditor = true } label: {
+                        Label("Add persona", systemImage: "plus.circle.fill").foregroundStyle(.indigo)
+                    }
+                } header: { Text("PERSONAS · \(store.personas.count)/10") }
+
+                Section {
+                    Label("Provider connections", systemImage: "point.3.connected.trianglepath.dotted")
+                    Label("Skills & tools", systemImage: "puzzlepiece.extension")
+                } header: { Text("SETTINGS") }
+            }
+            .listStyle(.insetGrouped)
+            .navigationTitle("Aster Group")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { store.addRoom() } label: { Image(systemName: "plus.bubble.fill") }
+                        .accessibilityLabel("New group chat")
+                }
+            }
+            .sheet(isPresented: $showingPersonaEditor) {
+                PersonaEditorSheet(persona: editingPersona) { store.save($0) }
+            }
+            .navigationDestination(item: $selectedRoom) { room in
+                GroupRoomView(room: room, personas: store.personas)
+            }
+        }
+    }
+}
+
+private struct PersonaEditorSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var name: String
+    @State private var avatar: String
+    @State private var soul: String
+    @State private var memory: String
+    @State private var userProfile: String
+    private let existing: Persona?
+    private let onSave: (Persona) -> Void
+
+    init(persona: Persona?, onSave: @escaping (Persona) -> Void) {
+        existing = persona; self.onSave = onSave
+        _name = State(initialValue: persona?.name ?? "")
+        _avatar = State(initialValue: persona?.avatar ?? "sparkles")
+        _soul = State(initialValue: persona?.soul ?? "")
+        _memory = State(initialValue: persona?.memory ?? "")
+        _userProfile = State(initialValue: persona?.userProfile ?? "")
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("IDENTITY") {
+                    TextField("Persona name", text: $name)
+                    TextField("SF Symbol", text: $avatar)
+                        .textInputAutocapitalization(.never)
+                }
+                Section {
+                    editor("SOUL", hint: "Role, expertise, voice, and response rules", text: $soul)
+                    editor("MEMORY", hint: "Facts this persona should remember", text: $memory)
+                    editor("USER", hint: "What this persona knows about you", text: $userProfile)
+                } header: { Text("PERSONA CONTEXT") }
+                Section {
+                    Text("Each persona keeps independent context. Secrets and provider credentials belong in secure settings, never in these text fields.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle(existing == nil ? "New persona" : "Edit persona")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !trimmed.isEmpty else { return }
+                        onSave(Persona(id: existing?.id ?? UUID(), name: trimmed, avatar: avatar.isEmpty ? "sparkles" : avatar, soul: soul, memory: memory, userProfile: userProfile, providerID: existing?.providerID, modelGroupID: existing?.modelGroupID))
+                        dismiss()
+                    }.disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+    }
+
+    private func editor(_ title: String, hint: String, text: Binding<String>) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text(title).font(.caption.weight(.bold)).foregroundStyle(.indigo)
+            TextEditor(text: text).frame(minHeight: 115).overlay(alignment: .topLeading) {
+                if text.wrappedValue.isEmpty { Text(hint).font(.subheadline).foregroundStyle(.tertiary).padding(.top, 8).padding(.leading, 5).allowsHitTesting(false) }
+            }
+        }.padding(.vertical, 4)
+    }
+}

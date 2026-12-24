@@ -2,12 +2,14 @@
 import PackageDescription
 
 let package = Package(
-    name: "AsterGroupCore",
+    name: "AsterGroup",
     platforms: [.iOS(.v17)],
     products: [
-        .library(name: "AsterGroupCore", targets: ["AsterGroupCore"])
+        .library(name: "AsterGroupCore", targets: ["AsterGroupCore"]),
+        .executable(name: "AsterGroupApp", targets: ["AsterGroupApp"])
     ],
     targets: [
-        .target(name: "AsterGroupCore")
+        .target(name: "AsterGroupCore"),
+        .executableTarget(name: "AsterGroupApp", dependencies: ["AsterGroupCore"], path: "App")
     ]
 )
