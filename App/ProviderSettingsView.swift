@@ -28,6 +28,9 @@ struct ProviderSettingsView: View {
         }
     }
 
+    @State private var testMessage: String?
+    @State private var isTesting = false
+
     var body: some View {
         NavigationStack {
             Form {
@@ -59,13 +62,24 @@ struct ProviderSettingsView: View {
                     TextField("Fallback models (one per line)", text: $providers.settings.fallbackModels, axis: .vertical)
                         .lineLimit(1...4).textInputAutocapitalization(.never).autocorrectionDisabled()
                     Toggle("Try other saved providers if all models fail", isOn: $providers.settings.fallbackAcrossProfiles)
-                    SecureField("API key", text: $providers.settings.apiKey)
-                        .textInputAutocapitalization(.never).autocorrectionDisabled()
-                }
-                Section {
+                    Button {
+                        isTesting = true
+                        Task {
+                            let result = await providers.testActiveConnection()
+                            isTesting = false
+                            switch result {
+                            case .success(let text): testMessage = "Success: \(text)"
+                            case .failure(let error): testMessage = error.localizedDescription
+                            }
+                        }
+                    } label: {
+                        HStack { Text("Test connection"); Spacer(); if isTesting { ProgressView().controlSize(.small) } }
+                    }.disabled(isTesting)
+
                     Label("API key is stored in iOS Keychain", systemImage: "lock.shield")
                         .font(.footnote).foregroundStyle(.secondary)
                     Text(protocolNote).font(.footnote).foregroundStyle(.secondary)
+                    if let testMessage { Text(testMessage).font(.footnote).foregroundStyle(testMessage.hasPrefix("Success") ? .green : .red) }
                 }
             }
             .navigationTitle("Provider")
