@@ -21,6 +21,8 @@ struct GroupRoomView: View {
     @State private var isReplying = false
     @State private var replyTask: Task<Void, Never>?
     @State private var alertText: String?
+    @State private var exportDocument: ChatExportDocument?
+    @State private var exporting = false
     @FocusState private var inputFocused: Bool
 
     init(room: GroupChat, personas: [Persona], providers: ProviderLibrary, skills: SkillLibrary, memories: MemoryLibrary) {
@@ -56,13 +58,21 @@ struct GroupRoomView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
+                    Button {
+                        exportDocument = ChatExportDocument(text: exportText())
+                        exporting = true
+                    } label: { Label("Export transcript", systemImage: "square.and.arrow.up") }
+                    Divider()
                     ForEach(roomPersonas) { persona in Label(persona.name, systemImage: persona.avatar) }
-                } label: { Image(systemName: "person.2") }.accessibilityLabel("Room personas")
+                } label: { Image(systemName: "person.2") }.accessibilityLabel("Room actions")
             }
         }
         .alert("Chat request", isPresented: Binding(get: { alertText != nil }, set: { if !$0 { alertText = nil } })) {
             Button("OK", role: .cancel) { alertText = nil }
         } message: { Text(alertText ?? "") }
+        .fileExporter(isPresented: $exporting, document: exportDocument, contentType: .plainText, defaultFilename: "\(room.title)-transcript") { result in
+            if case .failure(let error) = result { alertText = error.localizedDescription }
+        }
         .onDisappear { replyTask?.cancel() }
     }
 
@@ -140,6 +150,13 @@ struct GroupRoomView: View {
             saveLines()
             isReplying = false
         }
+    }
+
+    private func exportText() -> String {
+        lines.map { line in
+            let name = line.isUser ? "You" : (roomPersonas.first(where: { $0.id == line.personaID })?.name ?? "Persona")
+            return "[\(name)]\n\(line.text)"
+        }.joined(separator: "\n\n")
     }
 
     private func saveLines() {
