@@ -8,6 +8,8 @@ private struct RoomLine: Identifiable, Codable {
     let personaID: UUID?
     var text: String
     let isUser: Bool
+    var sourcePrompt: String?
+    var errorMessage: String?
 }
 
 struct GroupRoomView: View {
@@ -42,7 +44,7 @@ struct GroupRoomView: View {
                     LazyVStack(spacing: 16) {
                         if lines.isEmpty { welcome }
                         ForEach(lines) { line in
-                            MessageBubble(line: line, persona: roomPersonas.first { $0.id == line.personaID }).id(line.id)
+                            MessageBubble(line: line, persona: roomPersonas.first { $0.id == line.personaID }) { retry(line) }.id(line.id)
                         }
                     }.padding(.horizontal, 16).padding(.vertical, 20)
                 }
@@ -111,7 +113,7 @@ struct GroupRoomView: View {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !isReplying else { return }
         draft = ""
-        lines.append(RoomLine(personaID: nil, text: text, isUser: true)); saveLines()
+        lines.append(RoomLine(personaID: nil, text: text, isUser: true, sourcePrompt: nil, errorMessage: nil)); saveLines()
         let selected = GroupChatCoordinator().selectedPersonas(roomPersonas, for: text)
         guard !selected.isEmpty else { alertText = "No room persona matched that @mention."; return }
         isReplying = true
@@ -125,7 +127,7 @@ struct GroupRoomView: View {
                 for persona in selected {
                     let lineID = UUID()
                     let stream = providers.stream(prompt: text, persona: persona, history: history, skillContext: memories.promptContext + skills.promptContext, modelGroups: modelGroups)
-                    lines.append(RoomLine(id: lineID, personaID: persona.id, text: "", isUser: false))
+                    lines.append(RoomLine(id: lineID, personaID: persona.id, text: "", isUser: false, sourcePrompt: text, errorMessage: nil))
                     group.addTask {
                         do {
                             for try await chunk in stream {
@@ -139,6 +141,7 @@ struct GroupRoomView: View {
                         } catch {
                             await MainActor.run {
                                 guard let index = lines.firstIndex(where: { $0.id == lineID }) else { return }
+                                lines[index].errorMessage = error.localizedDescription
                                 lines[index].text = "Request failed: \(error.localizedDescription)"
                             }
                         }
@@ -147,6 +150,35 @@ struct GroupRoomView: View {
             }
             if Task.isCancelled {
                 for index in lines.indices where !lines[index].isUser && lines[index].text.isEmpty { lines[index].text = "Generation stopped." }
+            }
+            saveLines()
+            isReplying = false
+        }
+    }
+
+    private func retry(_ line: RoomLine) {
+        guard !isReplying, let personaID = line.personaID, let prompt = line.sourcePrompt,
+              let persona = roomPersonas.first(where: { $0.id == personaID }) else { return }
+        guard let index = lines.firstIndex(where: { $0.id == line.id }) else { return }
+        lines[index].text = ""
+        lines[index].errorMessage = nil
+        isReplying = true
+        let history = lines.filter { $0.id != line.id }.map { item -> ProviderTurn in
+            if item.isUser { return ProviderTurn(role: "user", content: item.text) }
+            let speaker = roomPersonas.first(where: { $0.id == item.personaID })?.name ?? "Persona"
+            return ProviderTurn(role: "assistant", content: "[\(speaker)] \(item.text)")
+        }.filter { !$0.content.isEmpty }
+        replyTask = Task { @MainActor in
+            do {
+                for try await chunk in providers.stream(prompt: prompt, persona: persona, history: history, skillContext: memories.promptContext + skills.promptContext, modelGroups: modelGroups) {
+                    guard !Task.isCancelled else { break }
+                    if let current = lines.firstIndex(where: { $0.id == line.id }) { lines[current].text += chunk }
+                }
+            } catch {
+                if let current = lines.firstIndex(where: { $0.id == line.id }) {
+                    lines[current].errorMessage = error.localizedDescription
+                    lines[current].text = "Request failed: \(error.localizedDescription)"
+                }
             }
             saveLines()
             isReplying = false
@@ -168,6 +200,7 @@ struct GroupRoomView: View {
 private struct MessageBubble: View {
     let line: RoomLine
     let persona: Persona?
+    let onRetry: () -> Void
     var body: some View {
         HStack(alignment: .top, spacing: 9) {
             if !line.isUser {
@@ -178,7 +211,11 @@ private struct MessageBubble: View {
                 if !line.isUser, let persona { Text(persona.name).font(.caption2.weight(.semibold)).foregroundStyle(.secondary) }
                 Text(line.text.isEmpty ? "…" : line.text).font(.body).foregroundStyle(line.isUser ? .white : .primary)
                     .padding(.horizontal, 13).padding(.vertical, 10)
-                    .background(line.isUser ? Color.indigo : Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 17))
+                    .background(line.isUser ? Color.indigo : (line.errorMessage == nil ? Color(uiColor: .secondarySystemGroupedBackground) : Color.red.opacity(0.12)), in: RoundedRectangle(cornerRadius: 17))
+                if line.errorMessage != nil {
+                    Button(action: onRetry) { Label("Retry", systemImage: "arrow.clockwise").font(.caption.weight(.semibold)) }
+                        .buttonStyle(.borderless).foregroundStyle(.red)
+                }
             }
             if !line.isUser { Spacer(minLength: 30) }
         }.frame(maxWidth: .infinity, alignment: line.isUser ? .trailing : .leading)

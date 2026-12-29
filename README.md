@@ -15,6 +15,7 @@ An independently implemented iOS AI assistant and multi-persona group-chat app. 
 - OpenAI-compatible, Anthropic Messages, and Gemini streaming adapters
 - Provider connection test button with a bounded probe response
 - Named model groups with ordered provider routing; personas can select a model group
+- Failed persona replies are marked separately and can be retried individually
 - Markdown skills import, enable/disable, delete, safe file access, and bounded prompt injection
 - JSON backup and restore for personas, rooms, messages, skills, and memories; restore requires confirmation
 
