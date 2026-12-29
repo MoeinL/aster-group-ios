@@ -11,10 +11,11 @@ struct AsterGroupApp: App {
     @State private var skills = SkillLibrary()
     @State private var memories = MemoryLibrary()
     @State private var modelGroups = ModelGroupLibrary()
+    @State private var browser = BrowserLibrary()
 
     var body: some Scene {
         WindowGroup {
-            GroupHomeView(store: store, providers: providers, skills: skills, memories: memories, modelGroups: modelGroups)
+            GroupHomeView(store: store, providers: providers, skills: skills, memories: memories, modelGroups: modelGroups, browser: browser)
                 .preferredColorScheme(nil)
         }
     }

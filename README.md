@@ -16,6 +16,7 @@ An independently implemented iOS AI assistant and multi-persona group-chat app. 
 - Provider connection test button with a bounded probe response
 - Named model groups with ordered provider routing; personas can select a model group
 - Failed persona replies are marked separately and can be retried individually
+- Native in-app browser with persisted multi-tab navigation and address/search bar
 - Markdown skills import, enable/disable, delete, safe file access, and bounded prompt injection
 - JSON backup and restore for personas, rooms, messages, skills, and memories; restore requires confirmation
 
