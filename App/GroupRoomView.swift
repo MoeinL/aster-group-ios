@@ -16,6 +16,7 @@ struct GroupRoomView: View {
     @Bindable var providers: ProviderLibrary
     @Bindable var skills: SkillLibrary
     @Bindable var memories: MemoryLibrary
+    @Bindable var modelGroups: ModelGroupLibrary
     @State private var lines: [RoomLine]
     @State private var draft = ""
     @State private var isReplying = false
@@ -25,8 +26,8 @@ struct GroupRoomView: View {
     @State private var exporting = false
     @FocusState private var inputFocused: Bool
 
-    init(room: GroupChat, personas: [Persona], providers: ProviderLibrary, skills: SkillLibrary, memories: MemoryLibrary) {
-        self.room = room; self.personas = personas; self.providers = providers; self.skills = skills; self.memories = memories
+    init(room: GroupChat, personas: [Persona], providers: ProviderLibrary, skills: SkillLibrary, memories: MemoryLibrary, modelGroups: ModelGroupLibrary) {
+        self.room = room; self.personas = personas; self.providers = providers; self.skills = skills; self.memories = memories; self.modelGroups = modelGroups
         let key = "aster.room.messages.\(room.id.uuidString)"
         _lines = State(initialValue: (try? JSONDecoder().decode([RoomLine].self, from: UserDefaults.standard.data(forKey: key) ?? Data())) ?? [])
     }
@@ -123,7 +124,7 @@ struct GroupRoomView: View {
             await withTaskGroup(of: Void.self) { group in
                 for persona in selected {
                     let lineID = UUID()
-                    let stream = providers.stream(prompt: text, persona: persona, history: history, skillContext: memories.promptContext + skills.promptContext)
+                    let stream = providers.stream(prompt: text, persona: persona, history: history, skillContext: memories.promptContext + skills.promptContext, modelGroups: modelGroups)
                     lines.append(RoomLine(id: lineID, personaID: persona.id, text: "", isUser: false))
                     group.addTask {
                         do {

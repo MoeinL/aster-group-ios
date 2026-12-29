@@ -8,12 +8,13 @@ struct GroupHomeView: View {
     @Bindable var providers: ProviderLibrary
     @Bindable var skills: SkillLibrary
     @Bindable var memories: MemoryLibrary
+    @Bindable var modelGroups: ModelGroupLibrary
     @State private var showingPersonaEditor = false
     @State private var showingProviderSettings = false
     @State private var showingSkills = false
     @State private var showingMemory = false
     @State private var showingBackup = false
-    @State private var showingRoomEditor = false
+    @State private var showingModelGroups = false
     @State private var editingRoom: GroupChat?
     @State private var editingPersona: Persona?
     @State private var selectedRoom: GroupChat?
@@ -79,6 +80,7 @@ struct GroupHomeView: View {
                     Button { showingSkills = true } label: { Label("Skills & tools · \(skills.skills.count)", systemImage: "puzzlepiece.extension") }
                     Button { showingBackup = true } label: { Label("Backup & restore", systemImage: "externaldrive") }
                     Button { showingMemory = true } label: { Label("Memory", systemImage: "brain.head.profile") }
+                    Button { showingModelGroups = true } label: { Label("Model groups · \(modelGroups.groups.count)", systemImage: "square.stack.3d.up") }
                 } header: { Text("SETTINGS") }
             }
             .listStyle(.insetGrouped)
@@ -96,10 +98,13 @@ struct GroupHomeView: View {
                 RoomEditorSheet(room: editingRoom, personas: store.personas) { store.saveRoom($0) }
             }
             .sheet(isPresented: $showingPersonaEditor) {
-                PersonaEditorSheet(persona: editingPersona, providers: providers) { store.save($0) }
+                PersonaEditorSheet(persona: editingPersona, providers: providers, modelGroups: modelGroups) { store.save($0) }
             }
             .sheet(isPresented: $showingMemory) {
                 MemoryManagerView(library: memories)
+            }
+            .sheet(isPresented: $showingModelGroups) {
+                ModelGroupManagerView(library: modelGroups, providers: providers)
             }
             .sheet(isPresented: $showingBackup) {
                 BackupManagerView(store: store, skills: skills, memories: memories)
@@ -111,7 +116,7 @@ struct GroupHomeView: View {
                 ProviderSettingsView(providers: providers)
             }
             .sheet(item: $selectedRoom) { room in
-                NavigationStack { GroupRoomView(room: room, personas: store.personas, providers: providers, skills: skills, memories: memories) }
+                NavigationStack { GroupRoomView(room: room, personas: store.personas, providers: providers, skills: skills, memories: memories, modelGroups: modelGroups) }
             }
         }
     }
@@ -120,17 +125,20 @@ struct GroupHomeView: View {
 private struct PersonaEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Bindable var providers: ProviderLibrary
+    @Bindable var modelGroups: ModelGroupLibrary
     @State private var name: String
     @State private var avatar: String
     @State private var soul: String
     @State private var memory: String
     @State private var userProfile: String
     @State private var providerID: String
+    @State private var modelGroupID: String
     private let existing: Persona?
     private let onSave: (Persona) -> Void
 
-    init(persona: Persona?, providers: ProviderLibrary, onSave: @escaping (Persona) -> Void) {
+    init(persona: Persona?, providers: ProviderLibrary, modelGroups: ModelGroupLibrary, onSave: @escaping (Persona) -> Void) {
         self.providers = providers
+        self.modelGroups = modelGroups
         existing = persona; self.onSave = onSave
         _name = State(initialValue: persona?.name ?? "")
         _avatar = State(initialValue: persona?.avatar ?? "sparkles")
@@ -138,6 +146,7 @@ private struct PersonaEditorSheet: View {
         _memory = State(initialValue: persona?.memory ?? "")
         _userProfile = State(initialValue: persona?.userProfile ?? "")
         _providerID = State(initialValue: persona?.providerID ?? "")
+        _modelGroupID = State(initialValue: persona?.modelGroupID ?? "")
     }
 
     var body: some View {
@@ -150,6 +159,10 @@ private struct PersonaEditorSheet: View {
                     Picker("Provider profile", selection: $providerID) {
                         Text("Use active default").tag("")
                         ForEach(providers.profiles) { profile in Text(profile.name).tag(profile.id) }
+                    }
+                    Picker("Model group", selection: $modelGroupID) {
+                        Text("No model group").tag("")
+                        ForEach(modelGroups.groups.filter(\.isEnabled)) { group in Text(group.name).tag(group.id) }
                     }
                 }
                 Section {
@@ -170,7 +183,7 @@ private struct PersonaEditorSheet: View {
                     Button("Save") {
                         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
                         guard !trimmed.isEmpty else { return }
-                        onSave(Persona(id: existing?.id ?? UUID(), name: trimmed, avatar: avatar.isEmpty ? "sparkles" : avatar, soul: soul, memory: memory, userProfile: userProfile, providerID: providerID.isEmpty ? nil : providerID, modelGroupID: existing?.modelGroupID))
+                        onSave(Persona(id: existing?.id ?? UUID(), name: trimmed, avatar: avatar.isEmpty ? "sparkles" : avatar, soul: soul, memory: memory, userProfile: userProfile, providerID: providerID.isEmpty ? nil : providerID, modelGroupID: modelGroupID.isEmpty ? nil : modelGroupID))
                         dismiss()
                     }.disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }

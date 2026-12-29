@@ -127,11 +127,13 @@ final class ProviderLibrary {
 
     private static func keyService(_ id: String) -> String { "com.moein.aster-group.provider.\(id)" }
 
-    func stream(prompt: String, persona: Persona, history: [ProviderTurn], skillContext: String) -> AsyncThrowingStream<String, Error> {
-        let selectedProfile = storedProfiles.first(where: { $0.id == persona.providerID }) ?? storedProfiles.first(where: { $0.id == activeProfileID })
+    func stream(prompt: String, persona: Persona, history: [ProviderTurn], skillContext: String, modelGroups: ModelGroupLibrary) -> AsyncThrowingStream<String, Error> {
+        let selectedGroup = modelGroups.groups.first(where: { $0.id == persona.modelGroupID && $0.isEnabled })
+        let groupProfiles = selectedGroup?.providerIDs.compactMap { id in storedProfiles.first(where: { $0.id == id }) } ?? []
+        let selectedProfile = groupProfiles.first ?? storedProfiles.first(where: { $0.id == persona.providerID }) ?? storedProfiles.first(where: { $0.id == activeProfileID })
         let baseConfig = selectedProfile?.settings ?? ProviderSettings()
-        var profileCandidates = selectedProfile.map { [$0] } ?? []
-        if baseConfig.fallbackAcrossProfiles {
+        var profileCandidates = groupProfiles.isEmpty ? (selectedProfile.map { [$0] } ?? []) : groupProfiles
+        if baseConfig.fallbackAcrossProfiles && groupProfiles.isEmpty {
             profileCandidates += storedProfiles.filter { $0.id != selectedProfile?.id && !$0.settings.apiKey.isEmpty }
         }
         let system = "\(persona.soul)\n\nMemory:\n\(persona.memory)\n\nUser context:\n\(persona.userProfile)\(skillContext)"
