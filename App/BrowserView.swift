@@ -15,13 +15,32 @@ struct BrowserTab: Identifiable, Codable, Equatable {
 @MainActor @Observable
 final class BrowserLibrary {
     private let tabsKey = "aster.browser.tabs.v1"
+    private let userAgentKey = "aster.browser.user-agent.v1"
     var tabs: [BrowserTab]
     var selectedID: UUID
+    var userAgent: String
+
+    static let defaultUserAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1"
 
     init() {
         tabs = (try? JSONDecoder().decode([BrowserTab].self, from: UserDefaults.standard.data(forKey: tabsKey) ?? Data())) ?? [BrowserTab()]
         if tabs.isEmpty { tabs = [BrowserTab()] }
         selectedID = tabs[0].id
+        userAgent = UserDefaults.standard.string(forKey: userAgentKey) ?? ""
+    }
+
+    func setUserAgent(_ value: String) {
+        userAgent = String(value.prefix(512))
+        UserDefaults.standard.set(userAgent, forKey: userAgentKey)
+    }
+
+    func clearWebsiteData() async {
+        let types = WKWebsiteDataStore.allWebsiteDataTypes()
+        await withCheckedContinuation { continuation in
+            WKWebsiteDataStore.default().removeData(ofTypes: types, modifiedSince: .distantPast) {
+                continuation.resume()
+            }
+        }
     }
 
     var selectedIndex: Int { tabs.firstIndex(where: { $0.id == selectedID }) ?? 0 }
@@ -39,6 +58,7 @@ struct BrowserView: View {
     @State private var canGoBack = false
     @State private var canGoForward = false
     @State private var loading = false
+    @State private var showingSettings = false
 
     private var currentTab: BrowserTab { library.tabs[library.selectedIndex] }
 
@@ -58,9 +78,20 @@ struct BrowserView: View {
             }
             .navigationTitle("Browser")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showingSettings = true } label: { Image(systemName: "gearshape") }.accessibilityLabel("Browser settings")
+                }
+            }
+            .sheet(isPresented: $showingSettings) { BrowserSettingsView(library: library) }
             .onAppear { loadCurrentTab() }
             .onChange(of: library.selectedID) { _, _ in loadCurrentTab() }
+            .onChange(of: library.userAgent) { _, newValue in
+                library.setUserAgent(newValue)
+                webView.customUserAgent = newValue.isEmpty ? nil : newValue
+                webView.reload()
+            }
         }
     }
 
@@ -89,6 +120,7 @@ struct BrowserView: View {
 
     private func loadCurrentTab() {
         address = currentTab.urlString
+        webView.customUserAgent = library.userAgent.isEmpty ? nil : library.userAgent
         if let url = URL(string: currentTab.urlString) { webView.load(URLRequest(url: url)) }
     }
 
