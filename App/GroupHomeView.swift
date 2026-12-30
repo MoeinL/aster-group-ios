@@ -10,6 +10,7 @@ struct GroupHomeView: View {
     @Bindable var memories: MemoryLibrary
     @Bindable var modelGroups: ModelGroupLibrary
     @Bindable var browser: BrowserLibrary
+    @Bindable var terminal: TerminalSession
     @State private var showingPersonaEditor = false
     @State private var showingProviderSettings = false
     @State private var showingSkills = false
@@ -17,6 +18,7 @@ struct GroupHomeView: View {
     @State private var showingBackup = false
     @State private var showingModelGroups = false
     @State private var showingBrowser = false
+    @State private var showingTerminal = false
     @State private var editingRoom: GroupChat?
     @State private var editingPersona: Persona?
     @State private var selectedRoom: GroupChat?
@@ -84,6 +86,7 @@ struct GroupHomeView: View {
                     Button { showingMemory = true } label: { Label("Memory", systemImage: "brain.head.profile") }
                     Button { showingModelGroups = true } label: { Label("Model groups · \(modelGroups.groups.count)", systemImage: "square.stack.3d.up") }
                     Button { showingBrowser = true } label: { Label("Browser", systemImage: "safari") }
+                    Button { showingTerminal = true } label: { Label("Terminal", systemImage: "terminal") }
                 } header: { Text("SETTINGS") }
             }
             .listStyle(.insetGrouped)
@@ -105,6 +108,9 @@ struct GroupHomeView: View {
             }
             .sheet(isPresented: $showingMemory) {
                 MemoryManagerView(library: memories)
+            }
+            .sheet(isPresented: $showingTerminal) {
+                TerminalView(session: terminal)
             }
             .sheet(isPresented: $showingBrowser) {
                 BrowserView(library: browser)
