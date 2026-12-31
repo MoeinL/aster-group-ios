@@ -14,10 +14,11 @@ struct AsterGroupApp: App {
     @State private var browser = BrowserLibrary()
     @State private var terminal = TerminalSession()
     @State private var oauth = OAuthAccountLibrary()
+    @State private var mounts = MountLibrary()
 
     var body: some Scene {
         WindowGroup {
-            GroupHomeView(store: store, providers: providers, skills: skills, memories: memories, modelGroups: modelGroups, browser: browser, terminal: terminal, oauth: oauth)
+            GroupHomeView(store: store, providers: providers, skills: skills, memories: memories, modelGroups: modelGroups, browser: browser, terminal: terminal, oauth: oauth, mounts: mounts)
                 .preferredColorScheme(nil)
         }
     }

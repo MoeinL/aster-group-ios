@@ -12,6 +12,7 @@ struct GroupHomeView: View {
     @Bindable var browser: BrowserLibrary
     @Bindable var terminal: TerminalSession
     @Bindable var oauth: OAuthAccountLibrary
+    @Bindable var mounts: MountLibrary
     @State private var showingPersonaEditor = false
     @State private var showingProviderSettings = false
     @State private var showingSkills = false
@@ -21,6 +22,7 @@ struct GroupHomeView: View {
     @State private var showingBrowser = false
     @State private var showingTerminal = false
     @State private var showingOAuth = false
+    @State private var showingMounts = false
     @State private var editingRoom: GroupChat?
     @State private var editingPersona: Persona?
     @State private var selectedRoom: GroupChat?
@@ -90,6 +92,7 @@ struct GroupHomeView: View {
                     Button { showingBrowser = true } label: { Label("Browser", systemImage: "safari") }
                     Button { showingTerminal = true } label: { Label("Terminal", systemImage: "terminal") }
                     Button { showingOAuth = true } label: { Label("OAuth accounts · \(oauth.accounts.count)", systemImage: "person.badge.key") }
+                    Button { showingMounts = true } label: { Label("Folder mounts · \(mounts.folders.count)", systemImage: "folder.badge.plus") }
                 } header: { Text("SETTINGS") }
             }
             .listStyle(.insetGrouped)
@@ -111,6 +114,9 @@ struct GroupHomeView: View {
             }
             .sheet(isPresented: $showingMemory) {
                 MemoryManagerView(library: memories)
+            }
+            .sheet(isPresented: $showingMounts) {
+                MountManagerView(library: mounts)
             }
             .sheet(isPresented: $showingOAuth) {
                 OAuthAccountsView(library: oauth)
