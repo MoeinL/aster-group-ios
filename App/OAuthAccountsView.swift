@@ -68,6 +68,8 @@ private struct OAuthProviderEditor: View {
     @State private var tokenURL: String
     @State private var clientID: String
     @State private var scopes: String
+    @State private var extraAuthorizationParameters: String
+    @State private var extraTokenParameters: String
     private let existing: OAuthProviderConfiguration?
     private let onSave: (OAuthProviderConfiguration) -> Void
 
@@ -78,16 +80,32 @@ private struct OAuthProviderEditor: View {
         _tokenURL = State(initialValue: configuration?.tokenURL.absoluteString ?? "")
         _clientID = State(initialValue: configuration?.clientID ?? "")
         _scopes = State(initialValue: configuration?.scopes.joined(separator: " ") ?? "")
+        _extraAuthorizationParameters = State(initialValue: configuration?.authorizationParameters.map { "\($0.key)=\($0.value)" }.sorted().joined(separator: "\n") ?? "")
+        _extraTokenParameters = State(initialValue: configuration?.tokenParameters.map { "\($0.key)=\($0.value)" }.sorted().joined(separator: "\n") ?? "")
     }
+    private func parseParameters(_ text: String) -> [String: String] {
+        var result: [String: String] = [:]
+        for line in text.split(whereSeparator: \.isNewline) {
+            let parts = line.split(separator: "=", maxSplits: 1).map(String.init)
+            if parts.count == 2 {
+                let key = parts[0].trimmingCharacters(in: .whitespaces)
+                if !key.isEmpty { result[key] = parts[1].trimmingCharacters(in: .whitespaces) }
+            }
+        }
+        return result
+    }
+
     var body: some View {
-        NavigationStack {
-            Form {
                 Section("PUBLIC OAUTH CLIENT") {
                     TextField("Provider name", text: $name)
                     TextField("Authorization URL", text: $authorizationURL).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                     TextField("Token URL", text: $tokenURL).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                     TextField("Client ID", text: $clientID).textInputAutocapitalization(.never).autocorrectionDisabled()
                     TextField("Scopes (space separated)", text: $scopes).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    Text("Authorization parameters · key=value per line").font(.caption).foregroundStyle(.secondary)
+                    TextEditor(text: $extraAuthorizationParameters).frame(minHeight: 70).font(.system(.footnote, design: .monospaced))
+                    Text("Token parameters · key=value per line").font(.caption).foregroundStyle(.secondary)
+                    TextEditor(text: $extraTokenParameters).frame(minHeight: 70).font(.system(.footnote, design: .monospaced))
                     LabeledContent("Redirect URI", value: "astergroup://oauth/callback")
                 }
                 Section { Text("This uses Authorization Code + PKCE; no client secret belongs in an iOS app. Register the redirect URI exactly with the provider. Some services require additional provider-specific parameters and are not compatible with generic OAuth.").font(.footnote).foregroundStyle(.secondary) }
@@ -98,7 +116,7 @@ private struct OAuthProviderEditor: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Save") {
                     guard let auth = URL(string: authorizationURL), let token = URL(string: tokenURL) else { return }
-                    onSave(OAuthProviderConfiguration(id: existing?.id ?? UUID().uuidString, name: name.trimmingCharacters(in: .whitespacesAndNewlines), authorizationURL: auth, tokenURL: token, clientID: clientID.trimmingCharacters(in: .whitespacesAndNewlines), scopes: scopes.split(whereSeparator: \.isWhitespace).map(String.init), callbackScheme: "astergroup"))
+                    onSave(OAuthProviderConfiguration(id: existing?.id ?? UUID().uuidString, name: name.trimmingCharacters(in: .whitespacesAndNewlines), authorizationURL: auth, tokenURL: token, clientID: clientID.trimmingCharacters(in: .whitespacesAndNewlines), scopes: scopes.split(whereSeparator: \.isWhitespace).map(String.init), callbackScheme: "astergroup", authorizationParameters: parseParameters(extraAuthorizationParameters), tokenParameters: parseParameters(extraTokenParameters)))
                     dismiss()
                 }.disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || clientID.isEmpty || URL(string: authorizationURL) == nil || URL(string: tokenURL) == nil) }
             }

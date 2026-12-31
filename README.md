@@ -19,7 +19,7 @@ An independently implemented iOS AI assistant and multi-persona group-chat app. 
 - Native in-app browser with persisted multi-tab navigation and address/search bar
 - Browser User-Agent override, cookie/site-data clearing, and browser settings screen
 - Native terminal screen with persistent command history and safe built-in commands
-- OAuth configuration UI for public clients, Authorization Code + PKCE, state validation, Keychain tokens, refresh flow, and account removal
+- OAuth configuration UI for public clients, Authorization Code + PKCE, state validation, Keychain tokens, refresh flow, provider-specific parameters, and account removal
 - Registered `astergroup://oauth/callback` app URL scheme
 - Local folder mounts via Files picker with bookmark-based access, text preview, and text-file creation
 

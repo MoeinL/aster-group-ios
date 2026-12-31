@@ -28,6 +28,27 @@ struct OAuthProviderConfiguration: Codable, Identifiable, Equatable {
     var clientID: String
     var scopes: [String]
     var callbackScheme: String
+    var authorizationParameters: [String: String] = [:]
+    var tokenParameters: [String: String] = [:]
+
+    enum CodingKeys: String, CodingKey { case id, name, authorizationURL, tokenURL, clientID, scopes, callbackScheme, authorizationParameters, tokenParameters }
+    init(id: String = UUID().uuidString, name: String, authorizationURL: URL, tokenURL: URL, clientID: String, scopes: [String], callbackScheme: String, authorizationParameters: [String: String] = [:], tokenParameters: [String: String] = [:]) {
+        self.id = id; self.name = name; self.authorizationURL = authorizationURL; self.tokenURL = tokenURL
+        self.clientID = clientID; self.scopes = scopes; self.callbackScheme = callbackScheme
+        self.authorizationParameters = authorizationParameters; self.tokenParameters = tokenParameters
+    }
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decodeIfPresent(String.self, forKey: .id) ?? UUID().uuidString
+        name = try values.decode(String.self, forKey: .name)
+        authorizationURL = try values.decode(URL.self, forKey: .authorizationURL)
+        tokenURL = try values.decode(URL.self, forKey: .tokenURL)
+        clientID = try values.decode(String.self, forKey: .clientID)
+        scopes = try values.decodeIfPresent([String].self, forKey: .scopes) ?? []
+        callbackScheme = try values.decode(String.self, forKey: .callbackScheme)
+        authorizationParameters = try values.decodeIfPresent([String: String].self, forKey: .authorizationParameters) ?? [:]
+        tokenParameters = try values.decodeIfPresent([String: String].self, forKey: .tokenParameters) ?? [:]
+    }
 }
 
 enum OAuthError: LocalizedError {
@@ -129,6 +150,7 @@ final class OAuthAccountLibrary: NSObject, ASWebAuthenticationPresentationContex
         let challenge = Data(SHA256.hash(data: Data(verifier.utf8))).base64URLEncodedString()
         let reserved = Set(["client_id", "response_type", "scope", "redirect_uri", "state", "code_challenge", "code_challenge_method"])
         var items = (components.queryItems ?? []).filter { !reserved.contains($0.name) }
+        items += configuration.authorizationParameters.filter { !reserved.contains($0.key) }.map { URLQueryItem(name: $0.key, value: $0.value) }
         items += [URLQueryItem(name: "client_id", value: configuration.clientID), URLQueryItem(name: "response_type", value: "code"), URLQueryItem(name: "scope", value: configuration.scopes.joined(separator: " ")), URLQueryItem(name: "redirect_uri", value: callback), URLQueryItem(name: "state", value: state), URLQueryItem(name: "code_challenge", value: challenge), URLQueryItem(name: "code_challenge_method", value: "S256")]
         components.queryItems = items
         guard let url = components.url else { throw OAuthError.invalidConfiguration }
@@ -155,7 +177,8 @@ final class OAuthAccountLibrary: NSObject, ASWebAuthenticationPresentationContex
         var request = URLRequest(url: configuration.tokenURL, timeoutInterval: 30)
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-        request.httpBody = Self.formData(["grant_type": "authorization_code", "code": code, "client_id": configuration.clientID, "redirect_uri": "\(configuration.callbackScheme)://oauth/callback", "code_verifier": verifier])
+        let required = ["grant_type": "authorization_code", "code": code, "client_id": configuration.clientID, "redirect_uri": "\(configuration.callbackScheme)://oauth/callback", "code_verifier": verifier]
+        request.httpBody = Self.formData(required.merging(configuration.tokenParameters) { original, _ in original })
         return try await decodeToken(request)
     }
 
@@ -163,7 +186,8 @@ final class OAuthAccountLibrary: NSObject, ASWebAuthenticationPresentationContex
         var request = URLRequest(url: configuration.tokenURL, timeoutInterval: 30)
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-        request.httpBody = Self.formData(["grant_type": "refresh_token", "refresh_token": refresh, "client_id": configuration.clientID])
+        let required = ["grant_type": "refresh_token", "refresh_token": refresh, "client_id": configuration.clientID]
+        request.httpBody = Self.formData(required.merging(configuration.tokenParameters) { original, _ in original })
         let updated = try await decodeToken(request)
         return OAuthToken(accessToken: updated.accessToken, refreshToken: updated.refreshToken ?? refresh, tokenType: updated.tokenType, expiresAt: updated.expiresAt ?? previous.expiresAt)
     }
