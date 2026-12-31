@@ -19,7 +19,10 @@ An independently implemented iOS AI assistant and multi-persona group-chat app. 
 - Native in-app browser with persisted multi-tab navigation and address/search bar
 - Browser User-Agent override, cookie/site-data clearing, and browser settings screen
 - Native terminal screen with persistent command history and safe built-in commands
-- Generic OAuth authorization-code flow with Keychain token storage and account removal
+- OAuth configuration UI for public clients, Authorization Code + PKCE, state validation, Keychain tokens, refresh flow, and account removal
+- Registered `astergroup://oauth/callback` app URL scheme
+
+> Generic OAuth requires each provider to support native public clients with PKCE and this redirect URI. Provider-specific login APIs may need dedicated adapters. OAuth sign-in has not yet been validated against real provider credentials.
 - Markdown skills import, enable/disable, delete, safe file access, and bounded prompt injection
 - JSON backup and restore for personas, rooms, messages, skills, and memories; restore requires confirmation
 

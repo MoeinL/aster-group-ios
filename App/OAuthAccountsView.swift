@@ -3,8 +3,9 @@ import SwiftUI
 struct OAuthAccountsView: View {
     @Environment(\.dismiss) private var dismiss
     @Bindable var library: OAuthAccountLibrary
+    @State private var showingConfigEditor = false
+    @State private var configToEdit: OAuthProviderConfiguration?
     @State private var message: String?
-    let configurations: [OAuthProviderConfiguration]
 
     var body: some View {
         NavigationStack {
@@ -21,16 +22,28 @@ struct OAuthAccountsView: View {
                     }
                 }
                 Section("SIGN IN") {
-                    ForEach(configurations) { configuration in
+                    ForEach(library.configurations) { configuration in
                         Button { signIn(configuration) } label: { Label("Sign in with \(configuration.name)", systemImage: "person.badge.key") }
+                            .swipeActions { Button { configToEdit = configuration; showingConfigEditor = true } label: { Label("Edit", systemImage: "pencil") } }
+                            .contextMenu {
+                                Button { configToEdit = configuration; showingConfigEditor = true } label: { Label("Edit", systemImage: "pencil") }
+                                Button(role: .destructive) { library.removeConfiguration(configuration) } label: { Label("Delete configuration", systemImage: "trash") }
+                            }
                     }
-                    if configurations.isEmpty { Text("Add an OAuth provider configuration in the project before signing in.").font(.footnote).foregroundStyle(.secondary) }
+                    Button { configToEdit = nil; showingConfigEditor = true } label: { Label("Add OAuth provider", systemImage: "plus.circle") }
+                    if library.configurations.isEmpty { Text("Add an OAuth provider configuration. Register the astergroup://oauth/callback redirect URI with that provider.").font(.footnote).foregroundStyle(.secondary) }
                 }
                 Section { Text("OAuth tokens are stored in iOS Keychain. They are not included in backups or exported files.").font(.footnote).foregroundStyle(.secondary) }
             }
             .navigationTitle("OAuth accounts")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .sheet(isPresented: $showingConfigEditor) {
+                OAuthProviderEditor(configuration: configToEdit) { config in
+                    do { try library.saveConfiguration(config) }
+                    catch { message = error.localizedDescription }
+                }
+            }
             .alert("OAuth", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
                 Button("OK", role: .cancel) { message = nil }
             } message: { Text(message ?? "") }
@@ -43,6 +56,51 @@ struct OAuthAccountsView: View {
             switch result {
             case .success(let account): message = "Connected: \(account.providerName)"
             case .failure(let error): message = error.localizedDescription
+            }
+        }
+    }
+}
+
+private struct OAuthProviderEditor: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var name: String
+    @State private var authorizationURL: String
+    @State private var tokenURL: String
+    @State private var clientID: String
+    @State private var scopes: String
+    private let existing: OAuthProviderConfiguration?
+    private let onSave: (OAuthProviderConfiguration) -> Void
+
+    init(configuration: OAuthProviderConfiguration?, onSave: @escaping (OAuthProviderConfiguration) -> Void) {
+        existing = configuration; self.onSave = onSave
+        _name = State(initialValue: configuration?.name ?? "")
+        _authorizationURL = State(initialValue: configuration?.authorizationURL.absoluteString ?? "")
+        _tokenURL = State(initialValue: configuration?.tokenURL.absoluteString ?? "")
+        _clientID = State(initialValue: configuration?.clientID ?? "")
+        _scopes = State(initialValue: configuration?.scopes.joined(separator: " ") ?? "")
+    }
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("PUBLIC OAUTH CLIENT") {
+                    TextField("Provider name", text: $name)
+                    TextField("Authorization URL", text: $authorizationURL).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    TextField("Token URL", text: $tokenURL).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    TextField("Client ID", text: $clientID).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    TextField("Scopes (space separated)", text: $scopes).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    LabeledContent("Redirect URI", value: "astergroup://oauth/callback")
+                }
+                Section { Text("This uses Authorization Code + PKCE; no client secret belongs in an iOS app. Register the redirect URI exactly with the provider. Some services require additional provider-specific parameters and are not compatible with generic OAuth.").font(.footnote).foregroundStyle(.secondary) }
+            }
+            .navigationTitle(existing == nil ? "Add OAuth provider" : "Edit OAuth provider")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Save") {
+                    guard let auth = URL(string: authorizationURL), let token = URL(string: tokenURL) else { return }
+                    onSave(OAuthProviderConfiguration(id: existing?.id ?? UUID().uuidString, name: name.trimmingCharacters(in: .whitespacesAndNewlines), authorizationURL: auth, tokenURL: token, clientID: clientID.trimmingCharacters(in: .whitespacesAndNewlines), scopes: scopes.split(whereSeparator: \.isWhitespace).map(String.init), callbackScheme: "astergroup"))
+                    dismiss()
+                }.disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || clientID.isEmpty || URL(string: authorizationURL) == nil || URL(string: tokenURL) == nil) }
             }
         }
     }

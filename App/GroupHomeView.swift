@@ -113,7 +113,7 @@ struct GroupHomeView: View {
                 MemoryManagerView(library: memories)
             }
             .sheet(isPresented: $showingOAuth) {
-                OAuthAccountsView(library: oauth, configurations: [])
+                OAuthAccountsView(library: oauth)
             }
             .sheet(isPresented: $showingTerminal) {
                 TerminalView(session: terminal)
