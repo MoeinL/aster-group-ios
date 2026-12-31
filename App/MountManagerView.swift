@@ -46,6 +46,9 @@ private struct MountedFolderBrowser: View {
     @State private var preview: String?
     @State private var previewTitle = "File"
     @State private var errorText: String?
+    @State private var showingCreate = false
+    @State private var newFileName = "notes.md"
+    @State private var newFileText = ""
 
     var body: some View {
         NavigationStack {
@@ -64,8 +67,35 @@ private struct MountedFolderBrowser: View {
             }
             .navigationTitle(path.isEmpty ? folder.name : URL(fileURLWithPath: path).lastPathComponent)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+                ToolbarItem(placement: .primaryAction) {
+                    Button { showingCreate = true } label: { Image(systemName: "plus") }.accessibilityLabel("Create text file")
+                }
+            }
             .onAppear(perform: reload)
+            .sheet(isPresented: $showingCreate) {
+                NavigationStack {
+                    Form {
+                        TextField("File name", text: $newFileName).textInputAutocapitalization(.never).autocorrectionDisabled()
+                        Section("CONTENTS") { TextEditor(text: $newFileText).frame(minHeight: 220) }
+                    }
+                    .navigationTitle("New text file")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { showingCreate = false } }
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Save") {
+                                let name = newFileName.trimmingCharacters(in: .whitespacesAndNewlines)
+                                guard !name.isEmpty, !name.contains("/"), name != ".", name != ".." else { errorText = "Enter a simple file name without slashes."; showingCreate = false; return }
+                                let target = path.isEmpty ? name : path + "/" + name
+                                do { try library.writeText(newFileText, relativePath: target, in: folder); showingCreate = false; newFileText = ""; reload() }
+                                catch { errorText = error.localizedDescription; showingCreate = false }
+                            }.disabled(newFileName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        }
+                    }
+                }
+            }
             .sheet(isPresented: Binding(get: { preview != nil }, set: { if !$0 { preview = nil } })) {
                 NavigationStack {
                     ScrollView { Text(preview ?? "").font(.system(.body, design: .monospaced)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding() }

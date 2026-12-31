@@ -55,6 +55,25 @@ final class MountLibrary {
         }.sorted { lhs, rhs in lhs.isDirectory != rhs.isDirectory ? lhs.isDirectory : lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending }
     }
 
+    func writeText(_ text: String, relativePath: String, in folder: MountedFolder) throws {
+        let root = try resolve(folder)
+        defer { root.stopAccessingSecurityScopedResource() }
+        let base = root.url.standardizedFileURL
+        let url = base.appendingPathComponent(relativePath).standardizedFileURL
+        guard url.path.hasPrefix(base.path + "/"), !relativePath.split(separator: "/").contains("..") else { throw MountError.invalidBookmark }
+        try text.write(to: url, atomically: true, encoding: .utf8)
+    }
+
+    func createDirectory(_ name: String, relativePath: String, in folder: MountedFolder) throws {
+        let root = try resolve(folder)
+        defer { root.stopAccessingSecurityScopedResource() }
+        let base = root.url.standardizedFileURL
+        let path = relativePath.isEmpty ? name : relativePath + "/" + name
+        let url = base.appendingPathComponent(path).standardizedFileURL
+        guard url.path.hasPrefix(base.path + "/"), !path.split(separator: "/").contains("..") else { throw MountError.invalidBookmark }
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
+    }
+
     func readText(_ entry: MountedEntry, in folder: MountedFolder) throws -> String {
         let root = try resolve(folder)
         defer { root.stopAccessingSecurityScopedResource() }

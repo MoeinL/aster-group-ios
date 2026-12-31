@@ -21,7 +21,7 @@ An independently implemented iOS AI assistant and multi-persona group-chat app. 
 - Native terminal screen with persistent command history and safe built-in commands
 - OAuth configuration UI for public clients, Authorization Code + PKCE, state validation, Keychain tokens, refresh flow, and account removal
 - Registered `astergroup://oauth/callback` app URL scheme
-- Local folder mounts via Files picker with bookmark-based access and text preview
+- Local folder mounts via Files picker with bookmark-based access, text preview, and text-file creation
 
 > Generic OAuth requires each provider to support native public clients with PKCE and this redirect URI. Provider-specific login APIs may need dedicated adapters. OAuth sign-in has not yet been validated against real provider credentials.
 - Markdown skills import, enable/disable, delete, safe file access, and bounded prompt injection
